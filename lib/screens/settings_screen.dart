@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../app/constants/app_constants.dart';
 import '../app/theme/app_colors.dart';
 import '../controllers/progress_controller.dart';
+import '../data/models/alphabet_model.dart';
 import '../services/audio_service.dart';
 import '../widgets/common_widgets.dart';
 
@@ -84,7 +85,9 @@ class SettingsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    onPressed: () => progress.bangla
+                    onPressed: () => progress.language.value.isArabic
+                        ? audio.speak('ألف. أسد', locale: 'ar-SA')
+                        : progress.bangla
                         ? audio.speak('অ। অ-তে অজগর', locale: 'bn-BD')
                         : audio.speak('A. A is for Apple'),
                     icon: const Icon(Icons.volume_up_rounded),

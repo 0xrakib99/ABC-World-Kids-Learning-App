@@ -19,7 +19,13 @@ class AlphabetScreen extends StatelessWidget {
       final items = itemsFor(lang);
       return Scaffold(
         appBar: AppBar(
-          title: Text(lang.isBangla ? 'বর্ণমালা শিখি অ' : 'Learn ABC 🔤'),
+          title: Text(
+            lang.isArabic
+                ? 'আরবি হরফ শিখি 🌙'
+                : lang.isBangla
+                ? 'বর্ণমালা শিখি অ'
+                : 'Learn ABC 🔤',
+          ),
         ),
         body: KidBackground(
           child: Column(
@@ -64,7 +70,7 @@ class AlphabetScreen extends StatelessWidget {
                                     Text(
                                       item.displayFor(lang),
                                       style: TextStyle(
-                                        fontSize: lang.isBangla ? 44 : 34,
+                                        fontSize: lang.isEnglish ? 34 : 44,
                                         fontWeight: FontWeight.w900,
                                         color: Colors.white,
                                       ),
@@ -126,7 +132,7 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
 
   LearnLanguage get lang => Get.find<ProgressController>().language.value;
   List<AlphabetItem> get items => itemsFor(lang);
-  bool get bn => lang.isBangla;
+  bool get bn => lang.banglaUi;
 
   @override
   void initState() {
@@ -188,7 +194,13 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
     final progress = Get.find<ProgressController>();
     return Scaffold(
       appBar: AppBar(
-        title: Text(bn ? 'বর্ণ ${item.letter}' : 'Letter ${item.letter}'),
+        title: Text(
+          lang.isArabic
+              ? 'হরফ ${item.letter} (${item.name})'
+              : bn
+              ? 'বর্ণ ${item.letter}'
+              : 'Letter ${item.letter}',
+        ),
       ),
       body: Stack(
         children: [
@@ -240,8 +252,19 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                             color: Colors.white,
                           ),
                         ),
+                        if (lang.isArabic)
+                          Text(
+                            '${item.name} • ${item.meaning}',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
                         Text(
-                          bn
+                          lang.isArabic
+                              ? '${item.letter} (${item.name}) — ${item.word} মানে ${item.meaning}'
+                              : bn
                               ? '${item.letter}-তে ${item.word}'
                               : '${item.letter} is for ${item.word}',
                           style: const TextStyle(
@@ -267,12 +290,18 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                             borderRadius: BorderRadius.circular(24),
                           ),
                         ),
-                        onPressed: () =>
-                            audio.speak(item.letter, locale: lang.ttsLocale),
+                        onPressed: () => audio.speak(
+                          item.letterSpokenFor(lang),
+                          locale: lang.ttsLocale,
+                        ),
                         icon: const Icon(Icons.volume_up_rounded),
                         label: FittedBox(
                           child: Text(
-                            bn ? 'বর্ণ 🔊' : 'Letter 🔊',
+                            lang.isArabic
+                                ? 'হরফ 🔊'
+                                : bn
+                                ? 'বর্ণ 🔊'
+                                : 'Letter 🔊',
                             style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,

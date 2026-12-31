@@ -275,7 +275,7 @@ class LanguageChoiceRow extends StatelessWidget {
             progress.setLanguage(lang);
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 4),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
@@ -318,6 +318,13 @@ class LanguageChoiceRow extends StatelessWidget {
             LearnLanguage.english,
             'ABC English',
             Key('${keyPrefix}_english'),
+          ),
+          const SizedBox(width: 12),
+          _choice(
+            progress,
+            LearnLanguage.arabic,
+            'ا ب العربية',
+            Key('${keyPrefix}_arabic'),
           ),
         ],
       ),

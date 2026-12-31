@@ -12,7 +12,8 @@ class GameLogic {
     : random = random ?? Random();
 
   List<AlphabetItem> get items => itemsFor(language);
-  bool get bangla => language.isBangla;
+  bool get bangla => language.banglaUi;
+  bool get arabic => language.isArabic;
 
   AlphabetItem randomItem() => items[random.nextInt(items.length)];
 
@@ -73,7 +74,9 @@ class GameLogic {
           final opts = optionsFor(item);
           questions.add(
             QuizQuestion(
-              bangla
+              arabic
+                  ? 'কোন শব্দটি ${item.letter} (${item.name}) দিয়ে শুরু?'
+                  : bangla
                   ? 'কোন শব্দটি ${item.letter} দিয়ে শুরু?'
                   : 'Which word starts with ${item.letter}?',
               item.letter,
@@ -86,7 +89,11 @@ class GameLogic {
           final opts = optionsFor(item);
           questions.add(
             QuizQuestion(
-              bangla ? 'এটি কোন বর্ণ?' : 'Which letter is this?',
+              arabic
+                  ? 'এটি কোন হরফ?'
+                  : bangla
+                  ? 'এটি কোন বর্ণ?'
+                  : 'Which letter is this?',
               item.emoji,
               opts.map((e) => e.letter).toList(),
               item.letter,

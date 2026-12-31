@@ -11,6 +11,7 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     fontFamily: 'Roboto',
+    fontFamilyFallback: const ['NotoSansBengali', 'NotoNaskhArabic'],
     textTheme: const TextTheme(
       headlineLarge: TextStyle(
         fontSize: 40,

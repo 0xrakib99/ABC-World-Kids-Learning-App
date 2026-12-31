@@ -1,8 +1,11 @@
-// Generate ABC World icon PNGs and sound WAVs (binaries not in git snapshot).
+// Generate ABC World icon PNGs, sound WAVs and subset Noto fonts
+// (binaries do not travel in the git snapshot push).
 // Run from project root:  dart run tool/generate_assets.dart
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:convert';
 import 'dart:typed_data';
+import 'font_data.dart';
 
 void main() {
   final root = File(Platform.script.toFilePath()).parent.parent.path;
@@ -44,7 +47,13 @@ void main() {
     for (var r = 0; r < 2; r++)
       for (final f in melody) (f, 0.42),
   ], 0.18);
-  stdout.writeln('icon + audio generated');
+  final fontsDir = Directory('$root/assets/fonts')..createSync(recursive: true);
+  fontDataGzipBase64.forEach((name, b64) {
+    File(
+      '${fontsDir.path}/$name',
+    ).writeAsBytesSync(gzip.decode(base64Decode(b64)));
+  });
+  stdout.writeln('icon + audio + fonts generated');
 }
 
 typedef Rgb = (int, int, int);

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:abc_world/controllers/progress_controller.dart';
 import 'package:abc_world/data/data_sources/alphabet_data.dart';
+import 'package:abc_world/data/data_sources/arabic_data.dart';
 import 'package:abc_world/data/data_sources/bangla_data.dart';
 import 'package:abc_world/data/models/alphabet_model.dart';
 import 'package:abc_world/data/game_logic.dart';
@@ -186,6 +187,68 @@ void main() {
       expect(c2.learned, containsAll(['A', 'B']));
     });
 
+    test('arabic data has 28 letters with name, word, meaning, picture', () {
+      expect(arabicData.length, 28);
+      expect(arabicData.map((e) => e.letter).toSet().length, 28);
+      expect(arabicData.first.letter, 'ا');
+      expect(arabicData.first.name, 'আলিফ');
+      expect(arabicData.last.letter, 'ي');
+      for (final item in arabicData) {
+        expect(item.word, isNotEmpty, reason: item.letter);
+        expect(item.meaning, isNotEmpty, reason: item.letter);
+        expect(item.name, isNotEmpty, reason: item.letter);
+        expect(item.nativeName, isNotEmpty, reason: item.letter);
+        expect(item.emoji, isNotEmpty, reason: item.letter);
+        // أسد শুরু أ দিয়ে (আলিফেরই রূপ), বাকি সব হরফ দিয়েই শুরু।
+        expect(
+          item.word.startsWith(item.letter) ||
+              (item.letter == 'ا' && item.word.startsWith('أ')),
+          isTrue,
+          reason: item.word,
+        );
+      }
+      expect(itemsFor(LearnLanguage.arabic).length, 28);
+      expect(languageFromStorage('arabic'), LearnLanguage.arabic);
+      expect(languageFromStorage(null), LearnLanguage.bangla);
+    });
+
+    test('arabic game logic: options, missing, puzzle, quiz', () {
+      final logic = GameLogic(Random(11), LearnLanguage.arabic);
+      for (var i = 0; i < 30; i++) {
+        final answer = logic.randomItem();
+        final opts = logic.optionsFor(answer);
+        expect(opts.length, 4);
+        expect(opts.any((e) => e.letter == answer.letter), isTrue);
+        final m = logic.missingLetter();
+        expect(m.sequence.where((e) => e == null).length, 1);
+        expect(m.options.contains(m.missing), isTrue);
+        final pz = logic.puzzle();
+        expect([...pz.shuffled]..sort(), [...pz.order]..sort());
+      }
+      final questions = logic.quiz(count: 10);
+      expect(questions.length, 10);
+      for (final q in questions) {
+        expect(q.options.contains(q.answer), isTrue);
+      }
+    });
+
+    test('arabic progress separate, shared stars, badge, persist', () {
+      final c = ProgressController(StorageService(), AudioService())..onInit();
+      c.setLanguage(LearnLanguage.arabic);
+      expect(StorageService().get<String>('learn_language', ''), 'arabic');
+      expect(c.markLearned('ا'), isTrue);
+      expect(c.learnedAr.contains('ا'), isTrue);
+      expect(c.learnedBn.contains('ا'), isFalse);
+      expect(c.progressFor(LearnLanguage.arabic), closeTo(1 / 28, 0.001));
+      for (final item in arabicData.skip(1)) {
+        c.markLearned(item.letter, LearnLanguage.arabic);
+      }
+      expect(c.badges.last.unlocked, isTrue); // আরবি মাস্টার
+      final c2 = ProgressController(StorageService(), AudioService())..onInit();
+      expect(c2.language.value, LearnLanguage.arabic);
+      expect(c2.learnedAr.length, 28);
+    });
+
     test('bangla explorer badge unlocks at 25 letters', () {
       final c = ProgressController(StorageService(), AudioService())..onInit();
       for (final item in banglaData.take(25)) {
@@ -251,7 +314,7 @@ void main() {
     expect(find.byKey(const Key('home_quiz')), findsOneWidget);
     expect(find.byKey(const Key('home_settings')), findsOneWidget);
     expect(find.byKey(const Key('star_counter')), findsOneWidget);
-    expect(find.text('v1.0.0+3', skipOffstage: false), findsWidgets);
+    expect(find.text('v1.0.0+4', skipOffstage: false), findsWidgets);
     expect(find.byKey(const Key('lang_english')), findsOneWidget);
     expect(find.byKey(const Key('lang_bangla')), findsOneWidget);
     await flushHive(tester);
@@ -576,6 +639,116 @@ void main() {
     await StorageService().put('onboarding_done', true);
     await tester.pumpWidget(const ABCWorldApp());
     await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.byKey(const Key('home_learn')), 200);
+    expect(find.byKey(const Key('home_learn')), findsOneWidget);
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('arabic: 3 language switch, grid -> details, star', (
+    tester,
+  ) async {
+    await toHome(tester);
+    expect(find.byKey(const Key('lang_arabic')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lang_arabic')));
+    await settle(tester);
+    expect(find.text('আরবি হরফ শিখি'), findsOneWidget);
+    expect(find.textContaining('/ 28 হরফ'), findsOneWidget);
+    expect(Get.find<ProgressController>().language.value, LearnLanguage.arabic);
+    await tester.tap(find.byKey(const Key('home_learn')));
+    await settle(tester);
+    expect(find.byKey(const Key('letter_card_ا')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('letter_card_ب')));
+    await settle(tester);
+    expect(find.text('بطة'), findsWidgets);
+    expect(find.textContaining('হাঁস'), findsWidgets);
+    await tester.tap(find.byKey(const Key('speak_letter')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('mark_learned')));
+    await settle(tester);
+    expect(Get.find<ProgressController>().learnedAr.contains('ب'), isTrue);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byKey(const Key('letter_next')));
+    await settle(tester);
+    expect(find.text('تفاح'), findsWidgets);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('lang_bangla')));
+    await settle(tester);
+    expect(find.text('বর্ণমালা শিখি'), findsOneWidget);
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('arabic tracing, one game round, full quiz', (tester) async {
+    await toHome(tester);
+    await tester.tap(find.byKey(const Key('lang_arabic')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('home_tracing')));
+    await settle(tester);
+    expect(find.byKey(const Key('trace_canvas')), findsOneWidget);
+    expect(find.byKey(const Key('trace_upper')), findsNothing);
+    final center = tester.getCenter(find.byKey(const Key('trace_canvas')));
+    final gesture = await tester.startGesture(center - const Offset(80, 80));
+    for (var i = 0; i < 30; i++) {
+      await gesture.moveBy(const Offset(6, 6));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('trace_clear')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pageBack();
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('home_games')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('game_findLetter')));
+    await settle(tester);
+    final options = find.byWidgetPredicate(
+      (w) => w.key.toString().contains('option_'),
+    );
+    expect(options, findsWidgets);
+    await tester.tap(options.first);
+    await settle(tester);
+    expect(find.byKey(const Key('game_feedback')), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('home_quiz')));
+    await settle(tester);
+    expect(find.textContaining('প্রশ্ন 1 / 10'), findsOneWidget);
+    for (var i = 0; i < 10; i++) {
+      final opts = find.byWidgetPredicate(
+        (w) => w.key.toString().contains('quiz_option_'),
+      );
+      await tester.tap(opts.first);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('quiz_next')));
+      await settle(tester);
+    }
+    expect(find.byKey(const Key('quiz_result')), findsOneWidget);
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('small screen: 3 language buttons visible, no overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ABCWorldApp());
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    for (final k in ['lang_bangla', 'lang_english', 'lang_arabic']) {
+      expect(find.byKey(Key(k)), findsOneWidget);
+      expect(tester.getCenter(find.byKey(Key(k))).dy, lessThan(568));
+    }
+    await tester.tap(find.byKey(const Key('lang_arabic')));
     await settle(tester);
     await tester.scrollUntilVisible(find.byKey(const Key('home_learn')), 200);
     expect(find.byKey(const Key('home_learn')), findsOneWidget);

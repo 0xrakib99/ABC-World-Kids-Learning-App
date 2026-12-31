@@ -26,6 +26,7 @@ class AudioService {
 
   Future<void> speak(String text, {String locale = 'en-US'}) async {
     final bangla = locale.startsWith('bn');
+    final arabic = locale.startsWith('ar');
     if (testMode) {
       ttsStatus.value = 'Speaking: $text';
       return;
@@ -42,11 +43,16 @@ class AudioService {
         // অনেক ফোনে bn-BD নেই, bn-IN থাকে — সেটা চেষ্টা করো।
         langResult = await tts.setLanguage('bn-IN');
       }
+      if (langResult != 1 && arabic) {
+        langResult = await tts.setLanguage('ar');
+      }
       await tts.setSpeechRate(voiceRate);
       await tts.setPitch(1.1);
       final result = await tts.speak(text);
       if (langResult != 1) {
-        ttsStatus.value = bangla
+        ttsStatus.value = arabic
+            ? 'এই ফোনে আরবি voice পাওয়া যায়নি'
+            : bangla
             ? 'এই ফোনে বাংলা voice পাওয়া যায়নি'
             : 'Voice not available on this device';
       } else {
@@ -55,7 +61,9 @@ class AudioService {
             : 'Voice started: $text';
       }
     } catch (e) {
-      ttsStatus.value = bangla
+      ttsStatus.value = arabic
+          ? 'এই ফোনে আরবি voice পাওয়া যায়নি'
+          : bangla
           ? 'এই ফোনে বাংলা voice পাওয়া যায়নি'
           : 'Voice not available on this device';
     }

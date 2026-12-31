@@ -80,7 +80,7 @@ class _GameState extends State<GameScreen> {
   late final GameKind kind;
   late final LearnLanguage lang;
   late final GameLogic logic;
-  bool get bn => lang.isBangla;
+  bool get bn => lang.banglaUi;
   static const totalRounds = 5;
   int round = 0;
   int correctCount = 0;
@@ -142,7 +142,10 @@ class _GameState extends State<GameScreen> {
     });
     if (correct) {
       audio.correct();
-      audio.speak(bn ? 'ঠিক হয়েছে!' : 'Correct!', locale: lang.ttsLocale);
+      audio.speak(
+        bn ? 'ঠিক হয়েছে!' : 'Correct!',
+        locale: bn ? 'bn-BD' : lang.ttsLocale,
+      );
     } else {
       audio.wrong();
     }

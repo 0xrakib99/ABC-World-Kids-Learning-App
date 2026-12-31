@@ -18,7 +18,7 @@ class QuizScreen extends StatefulWidget {
 class _QuizState extends State<QuizScreen> {
   late List<QuizQuestion> questions;
   late final LearnLanguage lang;
-  bool get bn => lang.isBangla;
+  bool get bn => lang.banglaUi;
   int index = 0;
   int score = 0;
   String? selected;

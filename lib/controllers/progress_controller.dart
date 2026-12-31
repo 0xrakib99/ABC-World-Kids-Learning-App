@@ -24,6 +24,7 @@ class ProgressController extends GetxController {
   final RxInt stars = 0.obs;
   final RxSet<String> learned = <String>{}.obs;
   final RxSet<String> learnedBn = <String>{}.obs;
+  final RxSet<String> learnedAr = <String>{}.obs;
   final Rx<LearnLanguage> language = LearnLanguage.bangla.obs;
   final RxInt quizBest = 0.obs;
   final RxInt quizLast = 0.obs;
@@ -43,6 +44,7 @@ class ProgressController extends GetxController {
     stars.value = repo.stars;
     learned.assignAll(repo.learned);
     learnedBn.assignAll(repo.learnedBn);
+    learnedAr.assignAll(repo.learnedAr);
     language.value = languageFromStorage(
       storage.get<String>('learn_language', 'bangla'),
     );
@@ -71,15 +73,18 @@ class ProgressController extends GetxController {
 
   double get progress => learned.length / 26;
 
-  bool get bangla => language.value.isBangla;
+  bool get bangla => language.value.banglaUi;
 
   void setLanguage(LearnLanguage lang) {
     language.value = lang;
     storage.put('learn_language', lang.name);
   }
 
-  RxSet<String> learnedFor(LearnLanguage lang) =>
-      lang.isBangla ? learnedBn : learned;
+  RxSet<String> learnedFor(LearnLanguage lang) => switch (lang) {
+    LearnLanguage.bangla => learnedBn,
+    LearnLanguage.arabic => learnedAr,
+    LearnLanguage.english => learned,
+  };
 
   int totalForLanguage(LearnLanguage lang) => totalFor(lang);
 
@@ -99,10 +104,13 @@ class ProgressController extends GetxController {
     final set = learnedFor(target);
     if (set.contains(letter)) return false;
     set.add(letter);
-    if (target.isBangla) {
-      repo.saveLearnedBn(set.toSet());
-    } else {
-      repo.saveLearned(set.toSet());
+    switch (target) {
+      case LearnLanguage.bangla:
+        repo.saveLearnedBn(set.toSet());
+      case LearnLanguage.arabic:
+        repo.saveLearnedAr(set.toSet());
+      case LearnLanguage.english:
+        repo.saveLearned(set.toSet());
     }
     addStars(1);
     return true;
@@ -135,13 +143,13 @@ class ProgressController extends GetxController {
       'First Letter Learned',
       '🌟',
       'Learn your first letter / প্রথম বর্ণ শেখো',
-      learned.isNotEmpty || learnedBn.isNotEmpty,
+      learned.isNotEmpty || learnedBn.isNotEmpty || learnedAr.isNotEmpty,
     ),
     BadgeInfo(
       'Alphabet Explorer',
       '🧭',
-      'Learn 13 letters or 25 বর্ণ',
-      learned.length >= 13 || learnedBn.length >= 25,
+      'Learn 13 letters, 25 বর্ণ or 14 হরফ',
+      learned.length >= 13 || learnedBn.length >= 25 || learnedAr.length >= 14,
     ),
     BadgeInfo(
       'Quiz Champion',
@@ -155,6 +163,12 @@ class ProgressController extends GetxController {
       '👑',
       'সব ৫০ বর্ণ শেখো',
       learnedBn.length >= 50,
+    ),
+    BadgeInfo(
+      'আরবি মাস্টার 🌙',
+      '🌙',
+      'সব ২৮ আরবি হরফ শেখো',
+      learnedAr.length >= 28,
     ),
   ];
 
@@ -192,6 +206,7 @@ class ProgressController extends GetxController {
     stars.value = 0;
     learned.clear();
     learnedBn.clear();
+    learnedAr.clear();
     quizBest.value = 0;
     quizLast.value = 0;
     quizPlayed.value = 0;
@@ -199,6 +214,7 @@ class ProgressController extends GetxController {
     tracingDone.value = 0;
     await repo.saveLearned(<String>{});
     await repo.saveLearnedBn(<String>{});
+    await repo.saveLearnedAr(<String>{});
     repo.stars = 0;
     for (final k in [
       'quiz_best',

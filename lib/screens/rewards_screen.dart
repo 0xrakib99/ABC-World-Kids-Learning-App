@@ -16,6 +16,7 @@ class RewardsScreen extends StatelessWidget {
           final stars = progress.stars.value;
           final learned = progress.learned.length;
           final learnedBn = progress.learnedBn.length;
+          final learnedAr = progress.learnedAr.length;
           final badges = progress.badges;
           return ListView(
             padding: const EdgeInsets.all(20),
@@ -74,6 +75,25 @@ class RewardsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       child: LinearProgressIndicator(
                         value: learnedBn / 50,
+                        minHeight: 18,
+                        backgroundColor: Colors.white.withValues(alpha: 0.35),
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'আরবি হরফ শেখা: $learnedAr / 28',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: LinearProgressIndicator(
+                        value: learnedAr / 28,
                         minHeight: 18,
                         backgroundColor: Colors.white.withValues(alpha: 0.35),
                         color: AppColors.secondary,

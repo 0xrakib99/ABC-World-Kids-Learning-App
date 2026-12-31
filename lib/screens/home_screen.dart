@@ -35,7 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
       body: KidBackground(
         child: Obx(() {
           final lang = progress.language.value;
-          final bn = lang.isBangla;
+          final bn = lang.banglaUi;
+          final ar = lang.isArabic;
           final learned = progress.learnedFor(lang).length;
           final total = progress.totalForLanguage(lang);
           return ListView(
@@ -91,7 +92,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   for (final (i, l)
-                      in (bn ? ['অ', 'আ', 'ক'] : ['A', 'B', 'C']).indexed)
+                      in (ar
+                              ? ['ا', 'ب', 'ت']
+                              : bn
+                              ? ['অ', 'আ', 'ক']
+                              : ['A', 'B', 'C'])
+                          .indexed)
                     Bounce(
                       amount: 8,
                       period: Duration(milliseconds: 1000 + i * 200),
@@ -153,7 +159,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      bn
+                      ar
+                          ? 'আমার অগ্রগতি: $learned / $total হরফ'
+                          : bn
                           ? 'আমার অগ্রগতি: $learned / $total বর্ণ'
                           : 'My Progress: $learned / $total letters',
                       style: const TextStyle(
@@ -179,14 +187,26 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 14),
               BigButton(
-                label: bn ? 'বর্ণমালা শিখি' : 'Learn ABC',
-                emoji: bn ? 'অ' : '🔤',
+                label: ar
+                    ? 'আরবি হরফ শিখি'
+                    : bn
+                    ? 'বর্ণমালা শিখি'
+                    : 'Learn ABC',
+                emoji: ar
+                    ? '🌙'
+                    : bn
+                    ? 'অ'
+                    : '🔤',
                 color: AppColors.primary,
                 buttonKey: const Key('home_learn'),
                 onTap: () => _go(AppRoutes.alphabet),
               ),
               BigButton(
-                label: bn ? 'বর্ণ লেখা' : 'Letter Tracing',
+                label: ar
+                    ? 'হরফ লেখা'
+                    : bn
+                    ? 'বর্ণ লেখা'
+                    : 'Letter Tracing',
                 emoji: '✏️',
                 color: AppColors.pink,
                 buttonKey: const Key('home_tracing'),

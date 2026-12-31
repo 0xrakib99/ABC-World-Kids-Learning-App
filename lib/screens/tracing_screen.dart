@@ -22,7 +22,7 @@ class _TracingState extends State<TracingScreen> {
 
   LearnLanguage get lang => Get.find<ProgressController>().language.value;
   List<AlphabetItem> get items => itemsFor(lang);
-  bool get bn => lang.isBangla;
+  bool get bn => lang.banglaUi;
 
   int get _points => _strokes.fold(0, (a, s) => a + s.length) + _current.length;
 
@@ -41,7 +41,7 @@ class _TracingState extends State<TracingScreen> {
     audio.star();
     audio.speak(
       bn ? 'বাহ! দারুণ লিখেছো!' : 'Great tracing!',
-      locale: lang.ttsLocale,
+      locale: bn ? 'bn-BD' : lang.ttsLocale,
     );
     Get.find<ProgressController>().recordTracing();
     setState(() {});
@@ -53,7 +53,15 @@ class _TracingState extends State<TracingScreen> {
     final letter = bn ? item.letter : (_upper ? item.letter : item.lower);
     final color = AppColors.forIndex(_index);
     return Scaffold(
-      appBar: AppBar(title: Text(bn ? 'বর্ণ লেখা ✏️' : 'Letter Tracing ✏️')),
+      appBar: AppBar(
+        title: Text(
+          lang.isArabic
+              ? 'হরফ লেখা ✏️'
+              : bn
+              ? 'বর্ণ লেখা ✏️'
+              : 'Letter Tracing ✏️',
+        ),
+      ),
       body: Stack(
         children: [
           KidBackground(
@@ -245,7 +253,11 @@ class _TracingState extends State<TracingScreen> {
                           },
                           icon: const Icon(Icons.arrow_forward_rounded),
                           label: Text(
-                            bn ? 'পরের বর্ণ' : 'Next Letter',
+                            lang.isArabic
+                                ? 'পরের হরফ'
+                                : bn
+                                ? 'পরের বর্ণ'
+                                : 'Next Letter',
                             style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w900,
