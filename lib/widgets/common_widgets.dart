@@ -250,10 +250,11 @@ class _StarPainter extends CustomPainter {
 }
 
 /// বড়, স্পষ্ট language choice: অ আ বাংলা / ABC English / ا ب العربية।
-/// শুধু Settings-এর Choose Language section-এ থাকে (এক জায়গায়)।
+/// শুধু Home-এর 🌐 popup-এ থাকে (এক জায়গায়)।
 class LanguageChoiceRow extends StatelessWidget {
   final String keyPrefix;
-  const LanguageChoiceRow({super.key, this.keyPrefix = 'lang'});
+  final VoidCallback? onSelected;
+  const LanguageChoiceRow({super.key, this.keyPrefix = 'lang', this.onSelected});
 
   Widget _choice(
     ProgressController progress,
@@ -273,6 +274,7 @@ class LanguageChoiceRow extends StatelessWidget {
           onTap: () {
             Get.find<AudioService>().click();
             progress.setLanguage(lang);
+            onSelected?.call();
           },
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 4),

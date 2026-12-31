@@ -289,15 +289,16 @@ void main() {
     expect(find.byKey(const Key('onboarding_skip')), findsNothing);
   }
 
-  /// ভাষা বদলানো এখন শুধু Settings থেকে।
+  /// ভাষা বদলানো এখন শুধু Home-এর 🌐 popup থেকে।
   Future<void> chooseLanguage(WidgetTester tester, String lang) async {
-    await tester.tap(find.byKey(const Key('home_settings')));
+    await tester.tap(find.byKey(const Key('home_language')));
     await settle(tester);
-    expect(find.byKey(const Key('setting_language_title')), findsOneWidget);
-    await tester.tap(find.byKey(Key('setting_lang_$lang')));
+    expect(find.byKey(const Key('language_popup')), findsOneWidget);
+    expect(find.byKey(const Key('popup_language_title')), findsOneWidget);
+    await tester.tap(find.byKey(Key('popup_lang_$lang')));
     await settle(tester);
-    await tester.pageBack();
-    await settle(tester);
+    // বাছলেই popup বন্ধ হয়ে যাবে।
+    expect(find.byKey(const Key('language_popup')), findsNothing);
   }
 
   Future<void> toHomeEnglish(WidgetTester tester) async {
@@ -319,18 +320,19 @@ void main() {
     expect(find.text('বর্ণমালা শিখি'), findsOneWidget);
     expect(find.byKey(const Key('home_current_language')), findsOneWidget);
     expect(find.text('📖 বাংলা বর্ণমালা'), findsOneWidget);
-    // Home-এ language button নেই — chooser শুধু Settings-এ।
-    expect(find.byKey(const Key('lang_bangla')), findsNothing);
-    expect(find.byKey(const Key('lang_english')), findsNothing);
-    expect(find.byKey(const Key('lang_arabic')), findsNothing);
-    expect(find.textContaining('Choose language'), findsNothing);
+    // Home-এ 🌐 popup button আছে; option সরাসরি Home-এ নেই।
+    expect(find.byKey(const Key('home_language')), findsOneWidget);
+    expect(find.byKey(const Key('popup_lang_bangla')), findsNothing);
+    expect(find.byKey(const Key('popup_lang_english')), findsNothing);
+    expect(find.byKey(const Key('popup_lang_arabic')), findsNothing);
     expect(find.byKey(const Key('home_learn')), findsOneWidget);
     expect(find.byKey(const Key('home_tracing')), findsOneWidget);
     expect(find.byKey(const Key('home_games')), findsOneWidget);
     expect(find.byKey(const Key('home_quiz')), findsOneWidget);
     expect(find.byKey(const Key('home_settings')), findsOneWidget);
     expect(find.byKey(const Key('star_counter')), findsOneWidget);
-    expect(find.text('v1.0.0+5', skipOffstage: false), findsWidgets);
+    // Home-এ version chip/text নেই।
+    expect(find.textContaining('v1.0.0', skipOffstage: false), findsNothing);
     await flushHive(tester);
     expect(tester.takeException(), isNull);
   });
@@ -481,11 +483,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('home_settings')));
     await settle(tester);
-    // Choose Language সবার উপরে, ৩টা option।
-    expect(find.byKey(const Key('setting_language_title')), findsOneWidget);
-    expect(find.byKey(const Key('setting_lang_bangla')), findsOneWidget);
-    expect(find.byKey(const Key('setting_lang_english')), findsOneWidget);
-    expect(find.byKey(const Key('setting_lang_arabic')), findsOneWidget);
+    // Settings-এ Choose Language section নেই — chooser শুধু 🌐 popup-এ।
+    expect(find.byKey(const Key('setting_language_title')), findsNothing);
+    expect(find.byKey(const Key('popup_lang_bangla')), findsNothing);
+    expect(find.byKey(const Key('setting_sound')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('setting_sound')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('setting_sound')));
@@ -627,8 +628,8 @@ void main() {
     await tester.pumpWidget(const ABCWorldApp());
     await tester.pump(const Duration(seconds: 2));
     await settle(tester);
-    // Home-এ language button নেই; বর্তমান ভাষার নাম scroll ছাড়াই দেখা যায়।
-    expect(find.byKey(const Key('lang_bangla')), findsNothing);
+    // Home-এ 🌐 popup button ও বর্তমান ভাষার নাম scroll ছাড়াই দেখা যায়।
+    expect(find.byKey(const Key('home_language')), findsOneWidget);
     expect(find.byKey(const Key('home_current_language')), findsOneWidget);
     expect(
       tester.getCenter(find.byKey(const Key('home_current_language'))).dy,
@@ -640,7 +641,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('alphabet screen-এ toggle নেই; Settings থেকে বাংলা grid', (
+  testWidgets('alphabet screen-এ toggle নেই; popup থেকে বাংলা grid', (
     tester,
   ) async {
     await toHomeEnglish(tester);
@@ -649,7 +650,7 @@ void main() {
     expect(find.byKey(const Key('letter_card_A')), findsOneWidget);
     // Alphabet screen-এ কোনো language toggle নেই।
     expect(find.byKey(const Key('grid_lang_bangla')), findsNothing);
-    expect(find.byKey(const Key('setting_lang_bangla')), findsNothing);
+    expect(find.byKey(const Key('popup_lang_bangla')), findsNothing);
     await tester.pageBack();
     await settle(tester);
     await chooseLanguage(tester, 'bangla');
@@ -763,7 +764,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('small screen: Settings-এ 3 language option, no overflow', (
+  testWidgets('small screen: 🌐 popup-এ 3 language option, no overflow', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 568);
@@ -772,24 +773,23 @@ void main() {
     await tester.pumpWidget(const ABCWorldApp());
     await tester.pump(const Duration(seconds: 2));
     await settle(tester);
-    // Home-এ chooser নেই।
-    expect(find.byKey(const Key('lang_arabic')), findsNothing);
-    await tester.tap(find.byKey(const Key('home_settings')));
+    expect(find.byKey(const Key('home_language')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_language')));
     await settle(tester);
+    expect(find.byKey(const Key('language_popup')), findsOneWidget);
     for (final k in [
-      'setting_lang_bangla',
-      'setting_lang_english',
-      'setting_lang_arabic',
+      'popup_lang_bangla',
+      'popup_lang_english',
+      'popup_lang_arabic',
     ]) {
       expect(find.byKey(Key(k)), findsOneWidget);
       expect(tester.getCenter(find.byKey(Key(k))).dy, lessThan(568));
     }
-    await tester.tap(find.byKey(const Key('setting_lang_arabic')));
+    await tester.tap(find.byKey(const Key('popup_lang_arabic')));
     await settle(tester);
+    expect(find.byKey(const Key('language_popup')), findsNothing);
     expect(Get.find<ProgressController>().language.value, LearnLanguage.arabic);
     expect(StorageService().get<String>('learn_language', ''), 'arabic');
-    await tester.pageBack();
-    await settle(tester);
     expect(find.text('🌙 আরবি হরফ'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('home_learn')), 200);
     expect(find.byKey(const Key('home_learn')), findsOneWidget);

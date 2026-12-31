@@ -28,6 +28,33 @@ class _HomeScreenState extends State<HomeScreen> {
     Get.toNamed(route);
   }
 
+  void _showLanguagePopup(BuildContext context) {
+    Get.find<AudioService>().click();
+    Get.dialog(
+      AlertDialog(
+        key: const Key('language_popup'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: const Text(
+          '🌐 Choose Language / ভাষা বেছে নাও',
+          key: Key('popup_language_title'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            color: AppColors.text,
+          ),
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: LanguageChoiceRow(
+            keyPrefix: 'popup_lang',
+            onSelected: () => Get.back(),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final progress = Get.find<ProgressController>();
@@ -46,22 +73,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   StarCounter(onTap: () => _go(AppRoutes.rewards)),
                   const Spacer(),
-                  const Chip(
-                    visualDensity: VisualDensity.compact,
-                    labelPadding: EdgeInsets.symmetric(horizontal: 4),
+                  IconButton(
+                    key: const Key('home_language'),
+                    iconSize: 32,
                     padding: EdgeInsets.zero,
-                    label: Text(
-                      'v${AppConstants.version}',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
+                    constraints: const BoxConstraints(),
+                    tooltip: 'Choose Language / ভাষা বেছে নাও',
+                    onPressed: () => _showLanguagePopup(context),
+                    icon: const Icon(
+                      Icons.language_rounded,
+                      color: AppColors.primary,
                     ),
-                    backgroundColor: Colors.white,
-                    side: BorderSide(color: AppColors.primary, width: 2),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 10),
                   IconButton(
                     key: const Key('home_settings'),
                     iconSize: 32,
@@ -76,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              // বর্তমান ভাষার নাম শুধু দেখানো হয়; ভাষা বদলানো Settings-এ।
+              // বর্তমান ভাষার নাম শুধু দেখানো হয়; ভাষা বদলানো 🌐 popup থেকে।
               Text(
                 ar
                     ? '🌙 আরবি হরফ'
@@ -229,12 +253,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppColors.green,
                 buttonKey: const Key('home_quiz'),
                 onTap: () => _go(AppRoutes.quiz),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'v${AppConstants.version}',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: AppColors.text),
               ),
             ],
           );
