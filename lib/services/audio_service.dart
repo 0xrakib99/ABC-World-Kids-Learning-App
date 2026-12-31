@@ -17,6 +17,8 @@ class AudioService {
   bool voiceOn = true;
   double voiceRate = 0.45;
   bool _musicStarted = false;
+  bool _sfxBroken = false; // একবার fail হলে আর চেষ্টা নয় (web error spam বন্ধ)
+  bool _musicBroken = false;
 
   FlutterTts get tts => _tts ??= FlutterTts();
   AudioPlayer get sfx => _sfx ??= AudioPlayer();
@@ -60,28 +62,31 @@ class AudioService {
   }
 
   Future<void> playSfx(String name) async {
-    if (testMode || !soundOn) return;
+    if (testMode || !soundOn || _sfxBroken) return;
     try {
       await sfx.stop();
-      await sfx.play(AssetSource('audio/$name.wav'));
+      await sfx.play(AssetSource('audio/$name.wav', mimeType: 'audio/wav'));
     } catch (_) {
-      // Sound is decoration; never break learning flow.
+      // Sound is decoration; never break learning flow or spam errors.
+      _sfxBroken = true;
     }
   }
 
-  void click() => playSfx('click');
-  void correct() => playSfx('correct');
-  void wrong() => playSfx('wrong');
-  void star() => playSfx('star');
+  void click() => playSfx('click').catchError((_) {});
+  void correct() => playSfx('correct').catchError((_) {});
+  void wrong() => playSfx('wrong').catchError((_) {});
+  void star() => playSfx('star').catchError((_) {});
 
   Future<void> startMusic() async {
-    if (testMode || !musicOn || _musicStarted) return;
+    if (testMode || !musicOn || _musicStarted || _musicBroken) return;
     try {
       await music.setReleaseMode(ReleaseMode.loop);
       await music.setVolume(0.35);
-      await music.play(AssetSource('audio/music.wav'));
+      await music.play(AssetSource('audio/music.wav', mimeType: 'audio/wav'));
       _musicStarted = true;
-    } catch (_) {}
+    } catch (_) {
+      _musicBroken = true;
+    }
   }
 
   Future<void> stopMusic() async {

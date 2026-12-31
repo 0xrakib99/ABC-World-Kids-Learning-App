@@ -24,7 +24,7 @@ class ProgressController extends GetxController {
   final RxInt stars = 0.obs;
   final RxSet<String> learned = <String>{}.obs;
   final RxSet<String> learnedBn = <String>{}.obs;
-  final Rx<LearnLanguage> language = LearnLanguage.english.obs;
+  final Rx<LearnLanguage> language = LearnLanguage.bangla.obs;
   final RxInt quizBest = 0.obs;
   final RxInt quizLast = 0.obs;
   final RxInt quizPlayed = 0.obs;
@@ -44,7 +44,7 @@ class ProgressController extends GetxController {
     learned.assignAll(repo.learned);
     learnedBn.assignAll(repo.learnedBn);
     language.value = languageFromStorage(
-      storage.get<String>('learn_language', 'english'),
+      storage.get<String>('learn_language', 'bangla'),
     );
     quizBest.value = repo.quizBest;
     quizLast.value = repo.quizLast;

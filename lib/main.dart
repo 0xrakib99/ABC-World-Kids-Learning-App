@@ -23,7 +23,8 @@ class ABCWorldApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       initialBinding: AppBinding(),
-      initialRoute: AppRoutes.splash,
+      // Splash/onboarding আপাতত off (Rakib 2026-12-31): সরাসরি Home।
+      initialRoute: AppRoutes.home,
       getPages: AppPages.pages,
     );
   }

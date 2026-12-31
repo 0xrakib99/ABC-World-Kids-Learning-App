@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../app/theme/app_colors.dart';
 import '../controllers/progress_controller.dart';
+import '../data/models/alphabet_model.dart';
+import '../services/audio_service.dart';
 
 class Bounce extends StatefulWidget {
   final Widget child;
@@ -245,4 +247,80 @@ class _StarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StarPainter old) => old.t != t;
+}
+
+/// বড়, স্পষ্ট language choice: ABC English / অ আ বাংলা।
+/// Home-এর সবার উপরে আর Alphabet screen-এ থাকে যাতে খুললেই চোখে পড়ে।
+class LanguageChoiceRow extends StatelessWidget {
+  final String keyPrefix;
+  const LanguageChoiceRow({super.key, this.keyPrefix = 'lang'});
+
+  Widget _choice(
+    ProgressController progress,
+    LearnLanguage lang,
+    String label,
+    Key key,
+  ) {
+    final selected = progress.language.value == lang;
+    return Expanded(
+      child: Material(
+        color: selected ? AppColors.primary : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        elevation: selected ? 5 : 1,
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(24),
+          onTap: () {
+            Get.find<AudioService>().click();
+            progress.setLanguage(lang);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.blue,
+                width: 3,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: selected ? Colors.white : AppColors.text,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = Get.find<ProgressController>();
+    return Obx(
+      () => Row(
+        children: [
+          _choice(
+            progress,
+            LearnLanguage.bangla,
+            'অ আ বাংলা',
+            Key('${keyPrefix}_bangla'),
+          ),
+          const SizedBox(width: 12),
+          _choice(
+            progress,
+            LearnLanguage.english,
+            'ABC English',
+            Key('${keyPrefix}_english'),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -28,44 +28,6 @@ class _HomeScreenState extends State<HomeScreen> {
     Get.toNamed(route);
   }
 
-  Widget _languageChoice(
-    ProgressController progress,
-    LearnLanguage lang,
-    String label,
-    Key key,
-  ) {
-    final selected = progress.language.value == lang;
-    return Expanded(
-      child: Material(
-        color: selected ? AppColors.primary : Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        elevation: selected ? 4 : 1,
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(24),
-          onTap: () {
-            Get.find<AudioService>().click();
-            progress.setLanguage(lang);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w900,
-                  color: selected ? Colors.white : AppColors.text,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final progress = Get.find<ProgressController>();
@@ -83,9 +45,27 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   StarCounter(onTap: () => _go(AppRoutes.rewards)),
                   const Spacer(),
+                  const Chip(
+                    visualDensity: VisualDensity.compact,
+                    labelPadding: EdgeInsets.symmetric(horizontal: 4),
+                    padding: EdgeInsets.zero,
+                    label: Text(
+                      'v${AppConstants.version}',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: AppColors.primary, width: 2),
+                  ),
+                  const SizedBox(width: 4),
                   IconButton(
                     key: const Key('home_settings'),
-                    iconSize: 36,
+                    iconSize: 32,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                     onPressed: () => _go(AppRoutes.settings),
                     icon: const Icon(
                       Icons.settings_rounded,
@@ -94,7 +74,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              const Text(
+                'ভাষা বেছে নাও / Choose language 👇',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.primary,
+                ),
+              ),
               const SizedBox(height: 8),
+              const LanguageChoiceRow(),
+              const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -142,24 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _languageChoice(
-                    progress,
-                    LearnLanguage.english,
-                    'ABC English',
-                    const Key('lang_english'),
-                  ),
-                  const SizedBox(width: 12),
-                  _languageChoice(
-                    progress,
-                    LearnLanguage.bangla,
-                    'অ আ বাংলা',
-                    const Key('lang_bangla'),
-                  ),
-                ],
               ),
               const SizedBox(height: 14),
               Container(

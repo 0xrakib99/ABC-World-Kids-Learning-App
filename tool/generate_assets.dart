@@ -24,12 +24,26 @@ void main() {
   tone('${audio.path}/wrong.wav', [(330, 0.14), (262, 0.2)], 0.4);
   tone('${audio.path}/star.wav', [(1047, 0.09), (1319, 0.09), (1568, 0.18)]);
   // Gentle ABC-song-like loop (C C G G A A G ...), soft volume.
-  const melody = [523, 523, 784, 784, 880, 880, 784, 698, 698, 659, 659, 587, 587, 523];
-  tone(
-    '${audio.path}/music.wav',
-    [for (var r = 0; r < 2; r++) for (final f in melody) (f, 0.42)],
-    0.18,
-  );
+  const melody = [
+    523,
+    523,
+    784,
+    784,
+    880,
+    880,
+    784,
+    698,
+    698,
+    659,
+    659,
+    587,
+    587,
+    523,
+  ];
+  tone('${audio.path}/music.wav', [
+    for (var r = 0; r < 2; r++)
+      for (final f in melody) (f, 0.42),
+  ], 0.18);
   stdout.writeln('icon + audio generated');
 }
 
@@ -84,7 +98,14 @@ Uint8List drawIcon(int size) {
     if (rrect(x, y, 186, 110, 326, 290, 34)) c = pink; // B block
     if (rrect(x, y, 336, 150, 476, 330, 34)) c = blue; // C block
     // A shape (white)
-    if (poly(x, y, [(106, 185), (70, 300), (94, 300), (106, 262), (118, 300), (142, 300)])) {
+    if (poly(x, y, [
+      (106, 185),
+      (70, 300),
+      (94, 300),
+      (106, 262),
+      (118, 300),
+      (142, 300),
+    ])) {
       c = white;
     }
     if (rect(x, y, 88, 258, 124, 272)) {
@@ -172,14 +193,15 @@ int crc32(List<int> data) {
 }
 
 void tone(String path, List<(int, double)> notes, [double volume = 0.5]) {
-  const rate = 22050;
+  const rate = 44100; // standard rate: Android + web দুটোতেই চলে
   final samples = <int>[];
   for (final (freq, dur) in notes) {
     final n = (rate * dur).round();
     for (var i = 0; i < n; i++) {
       final env = 1 - i / n;
       samples.add(
-        (32767 * volume * env * math.sin(2 * math.pi * freq * i / rate)).round(),
+        (32767 * volume * env * math.sin(2 * math.pi * freq * i / rate))
+            .round(),
       );
     }
   }
@@ -188,8 +210,11 @@ void tone(String path, List<(int, double)> notes, [double volume = 0.5]) {
     data.setInt16(i * 2, samples[i], Endian.little);
   }
   final header = ByteData(44);
-  void str(int offset, String v) =>
-      header.buffer.asUint8List().setRange(offset, offset + v.length, v.codeUnits);
+  void str(int offset, String v) => header.buffer.asUint8List().setRange(
+    offset,
+    offset + v.length,
+    v.codeUnits,
+  );
   str(0, 'RIFF');
   header.setUint32(4, 36 + data.lengthInBytes, Endian.little);
   str(8, 'WAVEfmt ');

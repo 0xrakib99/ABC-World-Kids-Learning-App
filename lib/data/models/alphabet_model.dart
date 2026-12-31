@@ -5,8 +5,10 @@ extension LearnLanguageInfo on LearnLanguage {
   String get ttsLocale => isBangla ? 'bn-BD' : 'en-US';
 }
 
+/// Saved choice থাকলে সেটাই; না থাকলে default বাংলা —
+/// যাতে app খুললেই বাংলা বর্ণমালা চোখে পড়ে (v2 phone report)।
 LearnLanguage languageFromStorage(String? value) =>
-    value == 'bangla' ? LearnLanguage.bangla : LearnLanguage.english;
+    value == 'english' ? LearnLanguage.english : LearnLanguage.bangla;
 
 class AlphabetItem {
   final String letter;

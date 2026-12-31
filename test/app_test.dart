@@ -168,7 +168,8 @@ void main() {
       final c = ProgressController(StorageService(), AudioService())..onInit();
       expect(c.learned, containsAll(['A', 'B']));
       expect(c.stars.value, 5);
-      expect(c.language.value, LearnLanguage.english);
+      // Saved choice না থাকলে default বাংলা (v3: খুললেই বাংলা চোখে পড়বে)
+      expect(c.language.value, LearnLanguage.bangla);
       c.setLanguage(LearnLanguage.bangla);
       expect(StorageService().get<String>('learn_language', ''), 'bangla');
       expect(c.markLearned('অ'), isTrue);
@@ -219,34 +220,38 @@ void main() {
 
   Future<void> toHome(WidgetTester tester) async {
     await pumpApp(tester);
-    await tester.pump(const Duration(seconds: 2));
     await settle(tester);
-    // Onboarding first time.
-    if (find.byKey(const Key('onboarding_skip')).evaluate().isNotEmpty) {
-      await tester.tap(find.byKey(const Key('onboarding_skip')));
-      await settle(tester);
-    }
+    // Splash/onboarding off: launch-এই সরাসরি Home।
     expect(find.byKey(const Key('home_learn')), findsOneWidget);
+    expect(find.byKey(const Key('onboarding_skip')), findsNothing);
   }
 
-  testWidgets('splash -> onboarding -> home, entries once', (tester) async {
+  Future<void> toHomeEnglish(WidgetTester tester) async {
+    await toHome(tester);
+    await tester.tap(find.byKey(const Key('lang_english')));
+    await settle(tester);
+    expect(find.text('Learn ABC'), findsOneWidget);
+  }
+
+  testWidgets('launch -> সরাসরি home (splash/onboarding off), বাংলা default', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    expect(find.text('ABC World'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
     await settle(tester);
-    expect(find.text('Welcome to ABC World!'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('onboarding_next')));
-    await settle(tester);
-    expect(find.text('Learn English Alphabets'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('onboarding_skip')));
-    await settle(tester);
+    // কোনো splash/onboarding নয়, প্রথমবারও নয়।
+    expect(find.text('Welcome to ABC World!'), findsNothing);
+    expect(find.byKey(const Key('onboarding_skip')), findsNothing);
+    expect(find.byKey(const Key('onboarding_next')), findsNothing);
+    // Default বাংলা: বর্ণমালা button আর অ আ বাংলা choice চোখে পড়ে।
+    expect(find.text('বর্ণমালা শিখি'), findsOneWidget);
+    expect(find.text('অ আ বাংলা'), findsOneWidget);
     expect(find.byKey(const Key('home_learn')), findsOneWidget);
     expect(find.byKey(const Key('home_tracing')), findsOneWidget);
     expect(find.byKey(const Key('home_games')), findsOneWidget);
     expect(find.byKey(const Key('home_quiz')), findsOneWidget);
     expect(find.byKey(const Key('home_settings')), findsOneWidget);
     expect(find.byKey(const Key('star_counter')), findsOneWidget);
-    expect(find.text('v1.0.0+2', skipOffstage: false), findsOneWidget);
+    expect(find.text('v1.0.0+3', skipOffstage: false), findsWidgets);
     expect(find.byKey(const Key('lang_english')), findsOneWidget);
     expect(find.byKey(const Key('lang_bangla')), findsOneWidget);
     await flushHive(tester);
@@ -256,7 +261,7 @@ void main() {
   testWidgets('alphabet grid -> details, next/previous, learn star', (
     tester,
   ) async {
-    await toHome(tester);
+    await toHomeEnglish(tester);
     await tester.tap(find.byKey(const Key('home_learn')));
     await settle(tester);
     expect(find.byKey(const Key('letter_card_A')), findsOneWidget);
@@ -283,7 +288,7 @@ void main() {
   });
 
   testWidgets('tracing draw, clear, upper/lower toggle', (tester) async {
-    await toHome(tester);
+    await toHomeEnglish(tester);
     await tester.tap(find.byKey(const Key('home_tracing')));
     await settle(tester);
     expect(find.byKey(const Key('trace_canvas')), findsOneWidget);
@@ -306,7 +311,7 @@ void main() {
   });
 
   testWidgets('each game: answer a round and move next', (tester) async {
-    await toHome(tester);
+    await toHomeEnglish(tester);
     await tester.tap(find.byKey(const Key('home_games')));
     await settle(tester);
     for (final kind in [
@@ -368,7 +373,7 @@ void main() {
   });
 
   testWidgets('quiz full flow to result', (tester) async {
-    await toHome(tester);
+    await toHomeEnglish(tester);
     await tester.tap(find.byKey(const Key('home_quiz')));
     await settle(tester);
     for (var i = 0; i < 10; i++) {
@@ -537,8 +542,29 @@ void main() {
     await tester.pumpWidget(const ABCWorldApp());
     await tester.pump(const Duration(seconds: 2));
     await settle(tester);
-    expect(find.byKey(const Key('home_learn')), findsOneWidget);
     expect(find.byKey(const Key('lang_bangla')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('home_learn')), 200);
+    expect(find.byKey(const Key('home_learn')), findsOneWidget);
+    // Scroll ছাড়াই বাংলা button screen-এর ভিতরে (উপরে বসানো)।
+    expect(
+      tester.getCenter(find.byKey(const Key('lang_bangla'))).dy,
+      lessThan(568),
+    );
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('alphabet screen toggle: english grid থেকে বাংলা grid', (
+    tester,
+  ) async {
+    await toHomeEnglish(tester);
+    await tester.tap(find.byKey(const Key('home_learn')));
+    await settle(tester);
+    expect(find.byKey(const Key('letter_card_A')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('grid_lang_bangla')));
+    await settle(tester);
+    expect(find.byKey(const Key('letter_card_অ')), findsOneWidget);
+    expect(find.text('অজগর'), findsWidgets);
     await flushHive(tester);
     expect(tester.takeException(), isNull);
   });
@@ -551,6 +577,7 @@ void main() {
     await tester.pumpWidget(const ABCWorldApp());
     await tester.pump(const Duration(seconds: 2));
     await settle(tester);
+    await tester.scrollUntilVisible(find.byKey(const Key('home_learn')), 200);
     expect(find.byKey(const Key('home_learn')), findsOneWidget);
     await flushHive(tester);
     expect(tester.takeException(), isNull);

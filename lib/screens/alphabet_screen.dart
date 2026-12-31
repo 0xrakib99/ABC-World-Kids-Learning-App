@@ -14,88 +14,103 @@ class AlphabetScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = Get.find<ProgressController>();
     final audio = Get.find<AudioService>();
-    final lang = progress.language.value;
-    final items = itemsFor(lang);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(lang.isBangla ? 'বর্ণমালা শিখি অ' : 'Learn ABC 🔤'),
-      ),
-      body: KidBackground(
-        child: GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: 14,
-            childAspectRatio: 0.82,
-          ),
-          itemCount: items.length,
-          itemBuilder: (_, i) {
-            final item = items[i];
-            final color = AppColors.forIndex(i);
-            return Material(
-              color: color,
-              borderRadius: BorderRadius.circular(26),
-              elevation: 4,
-              shadowColor: color.withValues(alpha: 0.45),
-              child: InkWell(
-                key: Key('letter_card_${item.letter}'),
-                borderRadius: BorderRadius.circular(26),
-                onTap: () {
-                  audio.click();
-                  Get.toNamed(AppRoutes.letter, arguments: i);
-                },
-                child: Stack(
-                  children: [
-                    Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+    return Obx(() {
+      final lang = progress.language.value;
+      final items = itemsFor(lang);
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(lang.isBangla ? 'বর্ণমালা শিখি অ' : 'Learn ABC 🔤'),
+        ),
+        body: KidBackground(
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: LanguageChoiceRow(keyPrefix: 'grid_lang'),
+              ),
+              Expanded(
+                child: GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 0.82,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (_, i) {
+                    final item = items[i];
+                    final color = AppColors.forIndex(i);
+                    return Material(
+                      color: color,
+                      borderRadius: BorderRadius.circular(26),
+                      elevation: 4,
+                      shadowColor: color.withValues(alpha: 0.45),
+                      child: InkWell(
+                        key: Key('letter_card_${item.letter}'),
+                        borderRadius: BorderRadius.circular(26),
+                        onTap: () {
+                          audio.click();
+                          Get.toNamed(AppRoutes.letter, arguments: i);
+                        },
+                        child: Stack(
                           children: [
-                            Text(
-                              item.displayFor(lang),
-                              style: TextStyle(
-                                fontSize: lang.isBangla ? 44 : 34,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                            Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      item.displayFor(lang),
+                                      style: TextStyle(
+                                        fontSize: lang.isBangla ? 44 : 34,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    Text(
+                                      item.emoji,
+                                      style: const TextStyle(fontSize: 34),
+                                    ),
+                                    Text(
+                                      item.word,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            Text(
-                              item.emoji,
-                              style: const TextStyle(fontSize: 34),
-                            ),
-                            Text(
-                              item.word,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
+                            Obx(() {
+                              final done = progress
+                                  .learnedFor(lang)
+                                  .contains(item.letter);
+                              if (!done) return const SizedBox.shrink();
+                              return const Positioned(
+                                right: 6,
+                                top: 6,
+                                child: Text(
+                                  '⭐',
+                                  style: TextStyle(fontSize: 20),
+                                ),
+                              );
+                            }),
                           ],
                         ),
                       ),
-                    ),
-                    Obx(() {
-                      final done = progress
-                          .learnedFor(lang)
-                          .contains(item.letter);
-                      if (!done) return const SizedBox.shrink();
-                      return const Positioned(
-                        right: 6,
-                        top: 6,
-                        child: Text('⭐', style: TextStyle(fontSize: 20)),
-                      );
-                    }),
-                  ],
+                    );
+                  },
                 ),
               ),
-            );
-          },
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
