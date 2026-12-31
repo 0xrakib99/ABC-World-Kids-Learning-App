@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import '../data/data_sources/alphabet_data.dart';
+import '../data/models/alphabet_model.dart';
 import '../data/repositories/learning_repository.dart';
 import '../services/audio_service.dart';
 import '../services/storage_service.dart';
@@ -21,6 +23,8 @@ class ProgressController extends GetxController {
 
   final RxInt stars = 0.obs;
   final RxSet<String> learned = <String>{}.obs;
+  final RxSet<String> learnedBn = <String>{}.obs;
+  final Rx<LearnLanguage> language = LearnLanguage.english.obs;
   final RxInt quizBest = 0.obs;
   final RxInt quizLast = 0.obs;
   final RxInt quizPlayed = 0.obs;
@@ -38,6 +42,10 @@ class ProgressController extends GetxController {
     super.onInit();
     stars.value = repo.stars;
     learned.assignAll(repo.learned);
+    learnedBn.assignAll(repo.learnedBn);
+    language.value = languageFromStorage(
+      storage.get<String>('learn_language', 'english'),
+    );
     quizBest.value = repo.quizBest;
     quizLast.value = repo.quizLast;
     quizPlayed.value = repo.quizPlayed;
@@ -63,6 +71,21 @@ class ProgressController extends GetxController {
 
   double get progress => learned.length / 26;
 
+  bool get bangla => language.value.isBangla;
+
+  void setLanguage(LearnLanguage lang) {
+    language.value = lang;
+    storage.put('learn_language', lang.name);
+  }
+
+  RxSet<String> learnedFor(LearnLanguage lang) =>
+      lang.isBangla ? learnedBn : learned;
+
+  int totalForLanguage(LearnLanguage lang) => totalFor(lang);
+
+  double progressFor(LearnLanguage lang) =>
+      learnedFor(lang).length / totalFor(lang);
+
   void addStars(int n) {
     if (n <= 0) return;
     stars.value += n;
@@ -70,10 +93,17 @@ class ProgressController extends GetxController {
   }
 
   /// Returns true when this letter was newly learned (star awarded).
-  bool markLearned(String letter) {
-    if (learned.contains(letter)) return false;
-    learned.add(letter);
-    repo.saveLearned(learned.toSet());
+  /// English আর বাংলা progress আলাদা, star একসাথে যোগ হয়।
+  bool markLearned(String letter, [LearnLanguage? lang]) {
+    final target = lang ?? language.value;
+    final set = learnedFor(target);
+    if (set.contains(letter)) return false;
+    set.add(letter);
+    if (target.isBangla) {
+      repo.saveLearnedBn(set.toSet());
+    } else {
+      repo.saveLearned(set.toSet());
+    }
     addStars(1);
     return true;
   }
@@ -104,14 +134,14 @@ class ProgressController extends GetxController {
     BadgeInfo(
       'First Letter Learned',
       '🌟',
-      'Learn your first letter',
-      learned.isNotEmpty,
+      'Learn your first letter / প্রথম বর্ণ শেখো',
+      learned.isNotEmpty || learnedBn.isNotEmpty,
     ),
     BadgeInfo(
       'Alphabet Explorer',
       '🧭',
-      'Learn 13 letters',
-      learned.length >= 13,
+      'Learn 13 letters or 25 বর্ণ',
+      learned.length >= 13 || learnedBn.length >= 25,
     ),
     BadgeInfo(
       'Quiz Champion',
@@ -120,6 +150,12 @@ class ProgressController extends GetxController {
       quizBest.value >= 8,
     ),
     BadgeInfo('ABC Master', '👑', 'Learn all 26 letters', learned.length >= 26),
+    BadgeInfo(
+      'বর্ণমালা মাস্টার',
+      '👑',
+      'সব ৫০ বর্ণ শেখো',
+      learnedBn.length >= 50,
+    ),
   ];
 
   void setSound(bool v) {
@@ -155,12 +191,14 @@ class ProgressController extends GetxController {
   Future<void> resetProgress() async {
     stars.value = 0;
     learned.clear();
+    learnedBn.clear();
     quizBest.value = 0;
     quizLast.value = 0;
     quizPlayed.value = 0;
     gamesPlayed.value = 0;
     tracingDone.value = 0;
     await repo.saveLearned(<String>{});
+    await repo.saveLearnedBn(<String>{});
     repo.stars = 0;
     for (final k in [
       'quiz_best',

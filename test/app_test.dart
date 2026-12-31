@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:math';
 import 'package:abc_world/controllers/progress_controller.dart';
 import 'package:abc_world/data/data_sources/alphabet_data.dart';
+import 'package:abc_world/data/data_sources/bangla_data.dart';
+import 'package:abc_world/data/models/alphabet_model.dart';
 import 'package:abc_world/data/game_logic.dart';
 import 'package:abc_world/main.dart';
 import 'package:abc_world/services/audio_service.dart';
@@ -99,7 +101,8 @@ void main() {
       expect(c.markLearned('A'), isFalse);
       expect(c.stars.value, 1);
       expect(c.badges.first.unlocked, isTrue);
-      expect(c.badges.last.unlocked, isFalse);
+      expect(c.badges[3].unlocked, isFalse); // ABC Master
+      expect(c.badges.last.unlocked, isFalse); // বর্ণমালা মাস্টার
       c.recordQuiz(9, 10);
       expect(c.quizBest.value, 9);
       expect(c.badges[2].unlocked, isTrue);
@@ -112,6 +115,84 @@ void main() {
       c.setVoiceRate(0.3);
       expect(StorageService().get<bool>('sound_on', true), isFalse);
       expect(StorageService().get<double>('voice_rate', 0), 0.3);
+    });
+
+    test('bangla data has 50 unique letters with words and pictures', () {
+      expect(banglaData.length, 50);
+      expect(banglaData.map((e) => e.letter).toSet().length, 50);
+      expect(banglaData.first.letter, 'অ');
+      expect(banglaData[10].letter, 'ঔ'); // স্বরবর্ণ শেষ
+      expect(banglaData[11].letter, 'ক'); // ব্যঞ্জনবর্ণ শুরু
+      expect(banglaData.last.letter, 'ঁ');
+      for (final item in banglaData) {
+        expect(item.word, isNotEmpty, reason: item.letter);
+        expect(item.emoji, isNotEmpty, reason: item.letter);
+      }
+      expect(itemsFor(LearnLanguage.bangla).length, 50);
+      expect(itemsFor(LearnLanguage.english).length, 26);
+    });
+
+    test('bangla game logic: options, missing, puzzle, quiz', () {
+      final logic = GameLogic(Random(7), LearnLanguage.bangla);
+      for (var i = 0; i < 30; i++) {
+        final answer = logic.randomItem();
+        final opts = logic.optionsFor(answer);
+        expect(opts.length, 4);
+        expect(opts.any((e) => e.letter == answer.letter), isTrue);
+        final m = logic.missingLetter();
+        expect(m.sequence.where((e) => e == null).length, 1);
+        expect(m.options.contains(m.missing), isTrue);
+        final filled = [for (final x in m.sequence) x ?? m.missing];
+        final idx = filled
+            .map((l) => banglaData.indexWhere((e) => e.letter == l))
+            .toList();
+        for (var j = 1; j < idx.length; j++) {
+          expect(idx[j] - idx[j - 1], 1);
+        }
+        final pz = logic.puzzle();
+        expect([...pz.shuffled]..sort(), [...pz.order]..sort());
+      }
+      final questions = logic.quiz(count: 10);
+      expect(questions.length, 10);
+      for (final q in questions) {
+        expect(q.options.length, 4);
+        expect(q.options.contains(q.answer), isTrue);
+        expect(q.prompt, contains(RegExp(r'[\u0980-\u09FF]')));
+      }
+    });
+
+    test('language choice and bangla progress persist, v1 data kept', () async {
+      // v1-এর data আগে থেকে আছে ধরে নাও
+      await StorageService().put('learned', ['A', 'B']);
+      await StorageService().put('stars', 5);
+      final c = ProgressController(StorageService(), AudioService())..onInit();
+      expect(c.learned, containsAll(['A', 'B']));
+      expect(c.stars.value, 5);
+      expect(c.language.value, LearnLanguage.english);
+      c.setLanguage(LearnLanguage.bangla);
+      expect(StorageService().get<String>('learn_language', ''), 'bangla');
+      expect(c.markLearned('অ'), isTrue);
+      expect(c.markLearned('অ'), isFalse);
+      expect(c.learnedBn.contains('অ'), isTrue);
+      expect(c.learned.contains('অ'), isFalse);
+      expect(c.stars.value, 6); // star একসাথে যোগ
+      expect(c.progressFor(LearnLanguage.bangla), closeTo(1 / 50, 0.001));
+      expect(c.progressFor(LearnLanguage.english), closeTo(2 / 26, 0.001));
+      // নতুন controller-এও পছন্দ ও progress থাকে
+      final c2 = ProgressController(StorageService(), AudioService())..onInit();
+      expect(c2.language.value, LearnLanguage.bangla);
+      expect(c2.learnedBn.contains('অ'), isTrue);
+      expect(c2.learned, containsAll(['A', 'B']));
+    });
+
+    test('bangla explorer badge unlocks at 25 letters', () {
+      final c = ProgressController(StorageService(), AudioService())..onInit();
+      for (final item in banglaData.take(25)) {
+        c.markLearned(item.letter, LearnLanguage.bangla);
+      }
+      expect(c.badges[1].unlocked, isTrue);
+      expect(c.badges.last.unlocked, isFalse);
+      expect(c.stars.value, 25);
     });
   });
 
@@ -165,7 +246,9 @@ void main() {
     expect(find.byKey(const Key('home_quiz')), findsOneWidget);
     expect(find.byKey(const Key('home_settings')), findsOneWidget);
     expect(find.byKey(const Key('star_counter')), findsOneWidget);
-    expect(find.text('v1.0.0+1', skipOffstage: false), findsOneWidget);
+    expect(find.text('v1.0.0+2', skipOffstage: false), findsOneWidget);
+    expect(find.byKey(const Key('lang_english')), findsOneWidget);
+    expect(find.byKey(const Key('lang_bangla')), findsOneWidget);
     await flushHive(tester);
     expect(tester.takeException(), isNull);
   });
@@ -334,6 +417,128 @@ void main() {
     );
     await tester.tap(find.text('OK'));
     await settle(tester);
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bangla: language switch, grid -> details, next/previous, star', (
+    tester,
+  ) async {
+    await toHome(tester);
+    await tester.tap(find.byKey(const Key('lang_bangla')));
+    await settle(tester);
+    expect(find.text('বর্ণমালা শিখি'), findsOneWidget);
+    expect(find.textContaining('/ 50 বর্ণ'), findsOneWidget);
+    expect(Get.find<ProgressController>().language.value, LearnLanguage.bangla);
+    await tester.tap(find.byKey(const Key('home_learn')));
+    await settle(tester);
+    expect(find.byKey(const Key('letter_card_অ')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('letter_card_আ')));
+    await settle(tester);
+    expect(find.text('আম'), findsWidgets);
+    expect(find.text('আ-তে আম'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('speak_word')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('mark_learned')));
+    await settle(tester);
+    expect(Get.find<ProgressController>().learnedBn.contains('আ'), isTrue);
+    expect(Get.find<ProgressController>().stars.value, greaterThanOrEqualTo(1));
+    await tester.pump(const Duration(seconds: 3)); // snackbar out
+    await tester.tap(find.byKey(const Key('letter_next')));
+    await settle(tester);
+    expect(find.text('ইঁদুর'), findsWidgets);
+    await tester.tap(find.byKey(const Key('letter_prev')));
+    await settle(tester);
+    expect(find.text('আম'), findsWidgets);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    // English-এ ফিরলে আগের মতোই
+    await tester.tap(find.byKey(const Key('lang_english')));
+    await settle(tester);
+    expect(find.text('Learn ABC'), findsOneWidget);
+    expect(find.textContaining('/ 26 letters'), findsOneWidget);
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bangla tracing, one game round, full quiz', (tester) async {
+    await toHome(tester);
+    await tester.tap(find.byKey(const Key('lang_bangla')));
+    await settle(tester);
+    // Tracing
+    await tester.tap(find.byKey(const Key('home_tracing')));
+    await settle(tester);
+    expect(find.byKey(const Key('trace_canvas')), findsOneWidget);
+    expect(find.byKey(const Key('trace_upper')), findsNothing);
+    expect(find.textContaining('বর্ণটি আঙুল দিয়ে লেখো'), findsOneWidget);
+    final center = tester.getCenter(find.byKey(const Key('trace_canvas')));
+    final gesture = await tester.startGesture(center - const Offset(80, 80));
+    for (var i = 0; i < 30; i++) {
+      await gesture.moveBy(const Offset(6, 6));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('trace_clear')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pageBack();
+    await settle(tester);
+    // Game: Find the Letter বাংলায়
+    await tester.tap(find.byKey(const Key('home_games')));
+    await settle(tester);
+    expect(find.text('বর্ণ খুঁজো'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('game_findLetter')));
+    await settle(tester);
+    expect(find.textContaining('বর্ণটি খুঁজো'), findsOneWidget);
+    final options = find.byWidgetPredicate(
+      (w) => w.key.toString().contains('option_'),
+    );
+    expect(options, findsWidgets);
+    await tester.tap(options.first);
+    await settle(tester);
+    expect(find.byKey(const Key('game_feedback')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('game_next')));
+    await settle(tester);
+    expect(find.textContaining('রাউন্ড 2'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    // Quiz বাংলায় পুরোটা
+    await tester.tap(find.byKey(const Key('home_quiz')));
+    await settle(tester);
+    expect(find.textContaining('প্রশ্ন 1 / 10'), findsOneWidget);
+    for (var i = 0; i < 10; i++) {
+      final opts = find.byWidgetPredicate(
+        (w) => w.key.toString().contains('quiz_option_'),
+      );
+      expect(opts, findsWidgets);
+      await tester.tap(opts.first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('quiz_feedback')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('quiz_next')));
+      await settle(tester);
+    }
+    expect(find.byKey(const Key('quiz_result')), findsOneWidget);
+    expect(find.textContaining('তোমার স্কোর'), findsOneWidget);
+    expect(Get.find<ProgressController>().quizPlayed.value, 1);
+    await flushHive(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('small screen bangla home has no overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await StorageService().put('onboarding_done', true);
+    await StorageService().put('learn_language', 'bangla');
+    await tester.pumpWidget(const ABCWorldApp());
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    expect(find.byKey(const Key('home_learn')), findsOneWidget);
+    expect(find.byKey(const Key('lang_bangla')), findsOneWidget);
     await flushHive(tester);
     expect(tester.takeException(), isNull);
   });

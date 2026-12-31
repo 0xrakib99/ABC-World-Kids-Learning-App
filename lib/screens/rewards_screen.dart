@@ -15,6 +15,7 @@ class RewardsScreen extends StatelessWidget {
         child: Obx(() {
           final stars = progress.stars.value;
           final learned = progress.learned.length;
+          final learnedBn = progress.learnedBn.length;
           final badges = progress.badges;
           return ListView(
             padding: const EdgeInsets.all(20),
@@ -49,11 +50,30 @@ class RewardsScreen extends StatelessWidget {
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: LinearProgressIndicator(
                         value: progress.progress,
+                        minHeight: 18,
+                        backgroundColor: Colors.white.withValues(alpha: 0.35),
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'বর্ণ শেখা: $learnedBn / 50',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: LinearProgressIndicator(
+                        value: learnedBn / 50,
                         minHeight: 18,
                         backgroundColor: Colors.white.withValues(alpha: 0.35),
                         color: AppColors.secondary,
@@ -135,6 +155,7 @@ class RewardsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _activity('🔤 Letters learned', '$learned'),
+              _activity('অ বর্ণ শেখা', '$learnedBn'),
               _activity('✏️ Tracing finished', '${progress.tracingDone.value}'),
               _activity('🎮 Games played', '${progress.gamesPlayed.value}'),
               _activity('❓ Quizzes played', '${progress.quizPlayed.value}'),

@@ -18,6 +18,13 @@ extension GameKindInfo on GameKind {
     GameKind.missingLetter => 'Missing Letter',
     GameKind.puzzle => 'Alphabet Puzzle',
   };
+  String get titleBn => switch (this) {
+    GameKind.findLetter => 'বর্ণ খুঁজো',
+    GameKind.matchPicture => 'ছবি মেলাও',
+    GameKind.guessWord => 'শব্দ অনুমান করো',
+    GameKind.missingLetter => 'হারানো বর্ণ',
+    GameKind.puzzle => 'বর্ণ পাজল',
+  };
   String get emoji => switch (this) {
     GameKind.findLetter => '🔎',
     GameKind.matchPicture => '🖼️',
@@ -38,15 +45,16 @@ class GamesHubScreen extends StatelessWidget {
   const GamesHubScreen({super.key});
   @override
   Widget build(BuildContext context) {
+    final bn = Get.find<ProgressController>().bangla;
     return Scaffold(
-      appBar: AppBar(title: const Text('Learning Games 🎮')),
+      appBar: AppBar(title: Text(bn ? 'শেখার খেলা 🎮' : 'Learning Games 🎮')),
       body: KidBackground(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             for (final kind in GameKind.values)
               BigButton(
-                label: kind.title,
+                label: bn ? kind.titleBn : kind.title,
                 emoji: kind.emoji,
                 color: kind.color,
                 buttonKey: Key('game_${kind.name}'),
@@ -70,7 +78,9 @@ class GameScreen extends StatefulWidget {
 
 class _GameState extends State<GameScreen> {
   late final GameKind kind;
-  final logic = GameLogic();
+  late final LearnLanguage lang;
+  late final GameLogic logic;
+  bool get bn => lang.isBangla;
   static const totalRounds = 5;
   int round = 0;
   int correctCount = 0;
@@ -94,6 +104,8 @@ class _GameState extends State<GameScreen> {
   void initState() {
     super.initState();
     kind = (Get.arguments as GameKind?) ?? GameKind.findLetter;
+    lang = Get.find<ProgressController>().language.value;
+    logic = GameLogic(null, lang);
     _newRound();
   }
 
@@ -123,12 +135,14 @@ class _GameState extends State<GameScreen> {
     setState(() {
       selected = picked;
       lastCorrect = correct;
-      feedback = correct ? 'Correct! 🎉' : 'Try again next time! 💪';
+      feedback = correct
+          ? (bn ? 'ঠিক হয়েছে! 🎉' : 'Correct! 🎉')
+          : (bn ? 'পরের বার হবে! 💪' : 'Try again next time! 💪');
       if (correct) correctCount++;
     });
     if (correct) {
       audio.correct();
-      audio.speak('Correct!');
+      audio.speak(bn ? 'ঠিক হয়েছে!' : 'Correct!', locale: lang.ttsLocale);
     } else {
       audio.wrong();
     }
@@ -161,18 +175,28 @@ class _GameState extends State<GameScreen> {
     });
   }
 
-  String get _prompt => switch (kind) {
-    GameKind.findLetter => 'Find the letter ${answerItem.letter}',
-    GameKind.matchPicture => 'Which letter matches this picture?',
-    GameKind.guessWord => 'Guess the word!',
-    GameKind.missingLetter => 'Which letter is missing?',
-    GameKind.puzzle => 'Tap the letters in order!',
-  };
+  String get _prompt => bn
+      ? switch (kind) {
+          GameKind.findLetter => 'বর্ণটি খুঁজো: ${answerItem.letter}',
+          GameKind.matchPicture => 'ছবিটির বর্ণ কোনটি?',
+          GameKind.guessWord => 'শব্দটি অনুমান করো!',
+          GameKind.missingLetter => 'কোন বর্ণটি নেই?',
+          GameKind.puzzle => 'বর্ণগুলো পরপর ছোঁও!',
+        }
+      : switch (kind) {
+          GameKind.findLetter => 'Find the letter ${answerItem.letter}',
+          GameKind.matchPicture => 'Which letter matches this picture?',
+          GameKind.guessWord => 'Guess the word!',
+          GameKind.missingLetter => 'Which letter is missing?',
+          GameKind.puzzle => 'Tap the letters in order!',
+        };
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${kind.emoji} ${kind.title}')),
+      appBar: AppBar(
+        title: Text('${kind.emoji} ${bn ? kind.titleBn : kind.title}'),
+      ),
       body: Stack(
         children: [
           KidBackground(child: finished ? _finishView() : _roundView()),
@@ -192,7 +216,9 @@ class _GameState extends State<GameScreen> {
             const Bounce(child: Text('🏆', style: TextStyle(fontSize: 100))),
             const SizedBox(height: 16),
             Text(
-              'You got $correctCount / $totalRounds!',
+              bn
+                  ? 'তুমি পেয়েছো $correctCount / $totalRounds!'
+                  : 'You got $correctCount / $totalRounds!',
               key: const Key('game_result'),
               style: const TextStyle(
                 fontSize: 32,
@@ -201,7 +227,9 @@ class _GameState extends State<GameScreen> {
               ),
             ),
             Text(
-              'You earned $correctCount stars ⭐',
+              bn
+                  ? 'তুমি $correctCountটা star পেয়েছো ⭐'
+                  : 'You earned $correctCount stars ⭐',
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
@@ -210,14 +238,14 @@ class _GameState extends State<GameScreen> {
             ),
             const SizedBox(height: 28),
             BigButton(
-              label: 'Play Again',
+              label: bn ? 'আবার খেলো' : 'Play Again',
               emoji: '🔁',
               color: AppColors.green,
               buttonKey: const Key('game_again'),
               onTap: _playAgain,
             ),
             BigButton(
-              label: 'Home',
+              label: bn ? 'হোম' : 'Home',
               emoji: '🏠',
               color: AppColors.primary,
               buttonKey: const Key('game_home'),
@@ -234,7 +262,7 @@ class _GameState extends State<GameScreen> {
       padding: const EdgeInsets.all(20),
       children: [
         Text(
-          'Round ${round + 1} / $totalRounds   ⭐ $correctCount',
+          '${bn ? 'রাউন্ড' : 'Round'} ${round + 1} / $totalRounds   ⭐ $correctCount',
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 20,
@@ -281,7 +309,9 @@ class _GameState extends State<GameScreen> {
             ),
             onPressed: _next,
             child: Text(
-              round + 1 >= totalRounds ? 'See Result 🏆' : 'Next ➜',
+              round + 1 >= totalRounds
+                  ? (bn ? 'ফলাফল দেখো 🏆' : 'See Result 🏆')
+                  : (bn ? 'পরের ➜' : 'Next ➜'),
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
             ),
           ),
@@ -437,7 +467,11 @@ class _GameState extends State<GameScreen> {
           childAspectRatio: 1.7,
           children: [
             for (final o in itemOptions)
-              _optionButton(o.word, o.word == answerItem.word, fontSize: 24),
+              _optionButton(
+                o.word,
+                o.word == answerItem.word,
+                fontSize: bn ? 22 : 24,
+              ),
           ],
         );
       case GameKind.missingLetter:
@@ -506,7 +540,9 @@ class _GameState extends State<GameScreen> {
     } else {
       audio.wrong();
       setState(() {
-        feedback = 'Oops! $expected comes next 💪';
+        feedback = bn
+            ? 'ওহো! এরপর $expected আসবে 💪'
+            : 'Oops! $expected comes next 💪';
       });
     }
   }

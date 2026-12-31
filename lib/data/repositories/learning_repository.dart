@@ -13,6 +13,13 @@ class LearningRepository {
   )).map((e) => '$e').toSet();
   Future<void> saveLearned(Set<String> v) => storage.put('learned', v.toList());
 
+  Set<String> get learnedBn => (storage.get<List<dynamic>>(
+    'learned_bn',
+    const [],
+  )).map((e) => '$e').toSet();
+  Future<void> saveLearnedBn(Set<String> v) =>
+      storage.put('learned_bn', v.toList());
+
   int get quizBest => storage.get<int>('quiz_best', 0);
   int get quizLast => storage.get<int>('quiz_last', 0);
   int get quizPlayed => storage.get<int>('quiz_played', 0);

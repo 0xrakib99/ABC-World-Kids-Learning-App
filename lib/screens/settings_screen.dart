@@ -84,7 +84,9 @@ class SettingsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    onPressed: () => audio.speak('A. A is for Apple'),
+                    onPressed: () => progress.bangla
+                        ? audio.speak('অ। অ-তে অজগর', locale: 'bn-BD')
+                        : audio.speak('A. A is for Apple'),
                     icon: const Icon(Icons.volume_up_rounded),
                     label: const Text(
                       'Test Voice',
@@ -115,8 +117,8 @@ class SettingsScreen extends StatelessWidget {
                 AlertDialog(
                   title: const Text('ABC World 🌈'),
                   content: const Text(
-                    'Learn, Play & Grow!\n\nABC World helps children aged 3-6 learn English alphabets '
-                    'with pictures, voice pronunciation, tracing, games and quizzes.\n\nVersion ${AppConstants.version}',
+                    'Learn, Play & Grow!\n\nABC World helps children aged 3-6 learn English ABC '
+                    'and বাংলা বর্ণমালা with pictures, voice pronunciation, tracing, games and quizzes.\n\nVersion ${AppConstants.version}',
                   ),
                   actions: [
                     TextButton(

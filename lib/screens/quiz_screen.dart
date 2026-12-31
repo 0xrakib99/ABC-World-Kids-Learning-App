@@ -4,6 +4,7 @@ import '../app/routes/app_routes.dart';
 import '../app/theme/app_colors.dart';
 import '../controllers/progress_controller.dart';
 import '../data/game_logic.dart';
+import '../data/models/alphabet_model.dart';
 import '../data/models/quiz_model.dart';
 import '../services/audio_service.dart';
 import '../widgets/common_widgets.dart';
@@ -16,6 +17,8 @@ class QuizScreen extends StatefulWidget {
 
 class _QuizState extends State<QuizScreen> {
   late List<QuizQuestion> questions;
+  late final LearnLanguage lang;
+  bool get bn => lang.isBangla;
   int index = 0;
   int score = 0;
   String? selected;
@@ -25,7 +28,8 @@ class _QuizState extends State<QuizScreen> {
   @override
   void initState() {
     super.initState();
-    questions = GameLogic().quiz(count: 10);
+    lang = Get.find<ProgressController>().language.value;
+    questions = GameLogic(null, lang).quiz(count: 10);
   }
 
   QuizQuestion get q => questions[index];
@@ -64,7 +68,7 @@ class _QuizState extends State<QuizScreen> {
 
   void _again() {
     setState(() {
-      questions = GameLogic().quiz(count: 10);
+      questions = GameLogic(null, lang).quiz(count: 10);
       index = 0;
       score = 0;
       selected = null;
@@ -76,7 +80,7 @@ class _QuizState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Quiz ❓')),
+      appBar: AppBar(title: Text(bn ? 'কুইজ ❓' : 'Quiz ❓')),
       body: Stack(
         children: [
           KidBackground(child: finished ? _result() : _question()),
@@ -97,7 +101,9 @@ class _QuizState extends State<QuizScreen> {
             const Bounce(child: Text('🎉', style: TextStyle(fontSize: 100))),
             const SizedBox(height: 14),
             Text(
-              'Your Score: $score / ${questions.length}',
+              bn
+                  ? 'তোমার স্কোর: $score / ${questions.length}'
+                  : 'Your Score: $score / ${questions.length}',
               key: const Key('quiz_result'),
               style: const TextStyle(
                 fontSize: 34,
@@ -106,7 +112,7 @@ class _QuizState extends State<QuizScreen> {
               ),
             ),
             Text(
-              'You earned $score stars ⭐',
+              bn ? 'তুমি $scoreটা star পেয়েছো ⭐' : 'You earned $score stars ⭐',
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
@@ -115,20 +121,22 @@ class _QuizState extends State<QuizScreen> {
             ),
             Obx(
               () => Text(
-                'Best score: ${progress.quizBest.value}',
+                bn
+                    ? 'সেরা স্কোর: ${progress.quizBest.value}'
+                    : 'Best score: ${progress.quizBest.value}',
                 style: const TextStyle(fontSize: 19, color: AppColors.text),
               ),
             ),
             const SizedBox(height: 26),
             BigButton(
-              label: 'Play Again',
+              label: bn ? 'আবার খেলো' : 'Play Again',
               emoji: '🔁',
               color: AppColors.green,
               buttonKey: const Key('quiz_again'),
               onTap: _again,
             ),
             BigButton(
-              label: 'Home',
+              label: bn ? 'হোম' : 'Home',
               emoji: '🏠',
               color: AppColors.primary,
               buttonKey: const Key('quiz_home'),
@@ -149,7 +157,7 @@ class _QuizState extends State<QuizScreen> {
           children: [
             Flexible(
               child: Text(
-                'Question ${index + 1} / ${questions.length}',
+                '${bn ? 'প্রশ্ন' : 'Question'} ${index + 1} / ${questions.length}',
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -257,8 +265,10 @@ class _QuizState extends State<QuizScreen> {
         if (selected != null) ...[
           Text(
             q.isCorrect(selected!)
-                ? 'Correct! 🎉'
-                : 'The answer is ${q.answer} 💪',
+                ? (bn ? 'ঠিক হয়েছে! 🎉' : 'Correct! 🎉')
+                : (bn
+                      ? 'উত্তর হলো ${q.answer} 💪'
+                      : 'The answer is ${q.answer} 💪'),
             key: const Key('quiz_feedback'),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -279,7 +289,9 @@ class _QuizState extends State<QuizScreen> {
             ),
             onPressed: _next,
             child: Text(
-              index + 1 >= questions.length ? 'See Result 🏆' : 'Next ➜',
+              index + 1 >= questions.length
+                  ? (bn ? 'ফলাফল দেখো 🏆' : 'See Result 🏆')
+                  : (bn ? 'পরের ➜' : 'Next ➜'),
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
             ),
           ),

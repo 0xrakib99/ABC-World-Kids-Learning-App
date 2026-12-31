@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../app/theme/app_colors.dart';
 import '../controllers/progress_controller.dart';
 import '../data/data_sources/alphabet_data.dart';
+import '../data/models/alphabet_model.dart';
 import '../services/audio_service.dart';
 import '../widgets/common_widgets.dart';
 
@@ -19,6 +20,10 @@ class _TracingState extends State<TracingScreen> {
   List<Offset> _current = [];
   bool _done = false;
 
+  LearnLanguage get lang => Get.find<ProgressController>().language.value;
+  List<AlphabetItem> get items => itemsFor(lang);
+  bool get bn => lang.isBangla;
+
   int get _points => _strokes.fold(0, (a, s) => a + s.length) + _current.length;
 
   void _reset() {
@@ -34,18 +39,21 @@ class _TracingState extends State<TracingScreen> {
     _done = true;
     final audio = Get.find<AudioService>();
     audio.star();
-    audio.speak('Great tracing!');
+    audio.speak(
+      bn ? 'বাহ! দারুণ লিখেছো!' : 'Great tracing!',
+      locale: lang.ttsLocale,
+    );
     Get.find<ProgressController>().recordTracing();
     setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final item = alphabetData[_index];
-    final letter = _upper ? item.letter : item.lower;
+    final item = items[_index];
+    final letter = bn ? item.letter : (_upper ? item.letter : item.lower);
     final color = AppColors.forIndex(_index);
     return Scaffold(
-      appBar: AppBar(title: const Text('Letter Tracing ✏️')),
+      appBar: AppBar(title: Text(bn ? 'বর্ণ লেখা ✏️' : 'Letter Tracing ✏️')),
       body: Stack(
         children: [
           KidBackground(
@@ -59,15 +67,15 @@ class _TracingState extends State<TracingScreen> {
                       horizontal: 12,
                       vertical: 8,
                     ),
-                    itemCount: alphabetData.length,
+                    itemCount: items.length,
                     itemBuilder: (_, i) {
                       final selected = i == _index;
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: ChoiceChip(
-                          key: Key('trace_chip_${alphabetData[i].letter}'),
+                          key: Key('trace_chip_${items[i].letter}'),
                           label: Text(
-                            alphabetData[i].letter,
+                            items[i].letter,
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
@@ -88,40 +96,42 @@ class _TracingState extends State<TracingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    ChoiceChip(
-                      key: const Key('trace_upper'),
-                      label: const Text(
-                        'ABC',
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
+                    if (!bn) ...[
+                      ChoiceChip(
+                        key: const Key('trace_upper'),
+                        label: const Text(
+                          'ABC',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
+                        selected: _upper,
+                        selectedColor: AppColors.secondary,
+                        onSelected: (_) {
+                          setState(() => _upper = true);
+                          _reset();
+                        },
                       ),
-                      selected: _upper,
-                      selectedColor: AppColors.secondary,
-                      onSelected: (_) {
-                        setState(() => _upper = true);
-                        _reset();
-                      },
-                    ),
-                    const SizedBox(width: 12),
-                    ChoiceChip(
-                      key: const Key('trace_lower'),
-                      label: const Text(
-                        'abc',
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
+                      const SizedBox(width: 12),
+                      ChoiceChip(
+                        key: const Key('trace_lower'),
+                        label: const Text(
+                          'abc',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
+                        selected: !_upper,
+                        selectedColor: AppColors.secondary,
+                        onSelected: (_) {
+                          setState(() => _upper = false);
+                          _reset();
+                        },
                       ),
-                      selected: !_upper,
-                      selectedColor: AppColors.secondary,
-                      onSelected: (_) {
-                        setState(() => _upper = false);
-                        _reset();
-                      },
-                    ),
-                    const SizedBox(width: 16),
+                      const SizedBox(width: 16),
+                    ],
                     Text(
                       '${item.emoji} ${item.word}',
                       style: const TextStyle(
@@ -175,8 +185,12 @@ class _TracingState extends State<TracingScreen> {
                 const SizedBox(height: 12),
                 Text(
                   _done
-                      ? 'Amazing! You earned 2 stars ⭐⭐'
-                      : 'Trace the letter $letter with your finger!',
+                      ? (bn
+                            ? 'বাহ! ২টা star পেয়েছো ⭐⭐'
+                            : 'Amazing! You earned 2 stars ⭐⭐')
+                      : (bn
+                            ? '$letter বর্ণটি আঙুল দিয়ে লেখো!'
+                            : 'Trace the letter $letter with your finger!'),
                   key: const Key('trace_feedback'),
                   style: const TextStyle(
                     fontSize: 21,
@@ -203,9 +217,9 @@ class _TracingState extends State<TracingScreen> {
                             _reset();
                           },
                           icon: const Icon(Icons.delete_rounded),
-                          label: const Text(
-                            'Clear',
-                            style: TextStyle(
+                          label: Text(
+                            bn ? 'মুছো' : 'Clear',
+                            style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w900,
                             ),
@@ -224,13 +238,15 @@ class _TracingState extends State<TracingScreen> {
                             ),
                           ),
                           onPressed: () {
-                            setState(() => _index = (_index + 1) % 26);
+                            setState(
+                              () => _index = (_index + 1) % items.length,
+                            );
                             _reset();
                           },
                           icon: const Icon(Icons.arrow_forward_rounded),
-                          label: const Text(
-                            'Next Letter',
-                            style: TextStyle(
+                          label: Text(
+                            bn ? 'পরের বর্ণ' : 'Next Letter',
+                            style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w900,
                             ),

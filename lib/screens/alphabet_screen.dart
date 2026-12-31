@@ -4,6 +4,7 @@ import '../app/routes/app_routes.dart';
 import '../app/theme/app_colors.dart';
 import '../controllers/progress_controller.dart';
 import '../data/data_sources/alphabet_data.dart';
+import '../data/models/alphabet_model.dart';
 import '../services/audio_service.dart';
 import '../widgets/common_widgets.dart';
 
@@ -13,8 +14,12 @@ class AlphabetScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = Get.find<ProgressController>();
     final audio = Get.find<AudioService>();
+    final lang = progress.language.value;
+    final items = itemsFor(lang);
     return Scaffold(
-      appBar: AppBar(title: const Text('Learn ABC 🔤')),
+      appBar: AppBar(
+        title: Text(lang.isBangla ? 'বর্ণমালা শিখি অ' : 'Learn ABC 🔤'),
+      ),
       body: KidBackground(
         child: GridView.builder(
           padding: const EdgeInsets.all(16),
@@ -24,9 +29,9 @@ class AlphabetScreen extends StatelessWidget {
             crossAxisSpacing: 14,
             childAspectRatio: 0.82,
           ),
-          itemCount: alphabetData.length,
+          itemCount: items.length,
           itemBuilder: (_, i) {
-            final item = alphabetData[i];
+            final item = items[i];
             final color = AppColors.forIndex(i);
             return Material(
               color: color,
@@ -49,9 +54,9 @@ class AlphabetScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              '${item.letter} ${item.lower}',
-                              style: const TextStyle(
-                                fontSize: 34,
+                              item.displayFor(lang),
+                              style: TextStyle(
+                                fontSize: lang.isBangla ? 44 : 34,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                               ),
@@ -73,7 +78,9 @@ class AlphabetScreen extends StatelessWidget {
                       ),
                     ),
                     Obx(() {
-                      final done = progress.learned.contains(item.letter);
+                      final done = progress
+                          .learnedFor(lang)
+                          .contains(item.letter);
                       if (!done) return const SizedBox.shrink();
                       return const Positioned(
                         right: 6,
@@ -102,6 +109,10 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
   late int _index;
   bool _celebrate = false;
 
+  LearnLanguage get lang => Get.find<ProgressController>().language.value;
+  List<AlphabetItem> get items => itemsFor(lang);
+  bool get bn => lang.isBangla;
+
   @override
   void initState() {
     super.initState();
@@ -110,14 +121,17 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
   }
 
   void _speakAll() {
-    final item = alphabetData[_index];
-    Get.find<AudioService>().speak(item.spoken);
+    final item = items[_index];
+    Get.find<AudioService>().speak(
+      item.spokenFor(lang),
+      locale: lang.ttsLocale,
+    );
   }
 
   void _move(int delta) {
     setState(() {
-      _index = (_index + delta) % alphabetData.length;
-      if (_index < 0) _index += alphabetData.length;
+      _index = (_index + delta) % items.length;
+      if (_index < 0) _index += items.length;
       _celebrate = false;
     });
     Get.find<AudioService>().click();
@@ -125,24 +139,26 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
   }
 
   void _learned() {
-    final item = alphabetData[_index];
+    final item = items[_index];
     final progress = Get.find<ProgressController>();
     final audio = Get.find<AudioService>();
-    final isNew = progress.markLearned(item.letter);
+    final isNew = progress.markLearned(item.letter, lang);
     if (isNew) {
       audio.star();
       setState(() => _celebrate = true);
       Get.snackbar(
-        'Great job! 🎉',
-        'You learned ${item.letter} and earned a star ⭐',
+        bn ? 'দারুণ! 🎉' : 'Great job! 🎉',
+        bn
+            ? 'তুমি ${item.letter} শিখেছো, একটা star পেয়েছো ⭐'
+            : 'You learned ${item.letter} and earned a star ⭐',
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 2),
       );
     } else {
       audio.correct();
       Get.snackbar(
-        'Well done! 👍',
-        'You already know ${item.letter}',
+        bn ? 'বাহ! 👍' : 'Well done! 👍',
+        bn ? 'তুমি ${item.letter} জানো' : 'You already know ${item.letter}',
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 2),
       );
@@ -151,12 +167,14 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final item = alphabetData[_index];
+    final item = items[_index];
     final color = AppColors.forIndex(_index);
     final audio = Get.find<AudioService>();
     final progress = Get.find<ProgressController>();
     return Scaffold(
-      appBar: AppBar(title: Text('Letter ${item.letter}')),
+      appBar: AppBar(
+        title: Text(bn ? 'বর্ণ ${item.letter}' : 'Letter ${item.letter}'),
+      ),
       body: Stack(
         children: [
           KidBackground(
@@ -183,9 +201,9 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                       children: [
                         Bounce(
                           child: Text(
-                            '${item.letter} ${item.lower}',
-                            style: const TextStyle(
-                              fontSize: 96,
+                            item.displayFor(lang),
+                            style: TextStyle(
+                              fontSize: bn ? 110 : 96,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
                             ),
@@ -208,7 +226,9 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                           ),
                         ),
                         Text(
-                          '${item.letter} is for ${item.word}',
+                          bn
+                              ? '${item.letter}-তে ${item.word}'
+                              : '${item.letter} is for ${item.word}',
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -232,12 +252,13 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                             borderRadius: BorderRadius.circular(24),
                           ),
                         ),
-                        onPressed: () => audio.speak(item.letter),
+                        onPressed: () =>
+                            audio.speak(item.letter, locale: lang.ttsLocale),
                         icon: const Icon(Icons.volume_up_rounded),
-                        label: const FittedBox(
+                        label: FittedBox(
                           child: Text(
-                            'Letter 🔊',
-                            style: TextStyle(
+                            bn ? 'বর্ণ 🔊' : 'Letter 🔊',
+                            style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
                             ),
@@ -256,12 +277,13 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                             borderRadius: BorderRadius.circular(24),
                           ),
                         ),
-                        onPressed: () => audio.speak(item.word),
+                        onPressed: () =>
+                            audio.speak(item.word, locale: lang.ttsLocale),
                         icon: const Icon(Icons.volume_up_rounded),
-                        label: const FittedBox(
+                        label: FittedBox(
                           child: Text(
-                            'Word 🔊',
-                            style: TextStyle(
+                            bn ? 'শব্দ 🔊' : 'Word 🔊',
+                            style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
                             ),
@@ -293,7 +315,7 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                 ),
                 const SizedBox(height: 14),
                 Obx(() {
-                  final done = progress.learned.contains(item.letter);
+                  final done = progress.learnedFor(lang).contains(item.letter);
                   return FilledButton(
                     key: const Key('mark_learned'),
                     style: FilledButton.styleFrom(
@@ -307,7 +329,9 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                     ),
                     onPressed: _learned,
                     child: Text(
-                      done ? 'I Know This Letter ⭐' : 'I Learned It! ⭐',
+                      bn
+                          ? (done ? 'আমি জানি ⭐' : 'শিখেছি! ⭐')
+                          : (done ? 'I Know This Letter ⭐' : 'I Learned It! ⭐'),
                       style: const TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.w900,
@@ -334,10 +358,10 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                         ),
                         onPressed: () => _move(-1),
                         icon: const Icon(Icons.arrow_back_rounded),
-                        label: const FittedBox(
+                        label: FittedBox(
                           child: Text(
-                            'Back',
-                            style: TextStyle(
+                            bn ? 'পিছনে' : 'Back',
+                            style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                             ),
@@ -346,7 +370,7 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                       ),
                     ),
                     Text(
-                      '${_index + 1} / 26',
+                      '${_index + 1} / ${items.length}',
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
@@ -368,10 +392,10 @@ class _LetterDetailsState extends State<LetterDetailsScreen> {
                         ),
                         onPressed: () => _move(1),
                         icon: const Icon(Icons.arrow_forward_rounded),
-                        label: const FittedBox(
+                        label: FittedBox(
                           child: Text(
-                            'Next',
-                            style: TextStyle(
+                            bn ? 'পরের' : 'Next',
+                            style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                             ),

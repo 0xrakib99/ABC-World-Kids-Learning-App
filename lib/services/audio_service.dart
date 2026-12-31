@@ -22,25 +22,40 @@ class AudioService {
   AudioPlayer get sfx => _sfx ??= AudioPlayer();
   AudioPlayer get music => _music ??= AudioPlayer();
 
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {String locale = 'en-US'}) async {
+    final bangla = locale.startsWith('bn');
     if (testMode) {
       ttsStatus.value = 'Speaking: $text';
       return;
     }
     if (!voiceOn) {
-      ttsStatus.value = 'Voice is off in Settings';
+      ttsStatus.value = bangla
+          ? 'Settings-এ voice বন্ধ আছে'
+          : 'Voice is off in Settings';
       return;
     }
     try {
-      await tts.setLanguage('en-US');
+      var langResult = await tts.setLanguage(locale);
+      if (langResult != 1 && locale == 'bn-BD') {
+        // অনেক ফোনে bn-BD নেই, bn-IN থাকে — সেটা চেষ্টা করো।
+        langResult = await tts.setLanguage('bn-IN');
+      }
       await tts.setSpeechRate(voiceRate);
       await tts.setPitch(1.1);
       final result = await tts.speak(text);
-      ttsStatus.value = result == 1
-          ? 'Speaking: $text'
-          : 'Voice started: $text';
+      if (langResult != 1) {
+        ttsStatus.value = bangla
+            ? 'এই ফোনে বাংলা voice পাওয়া যায়নি'
+            : 'Voice not available on this device';
+      } else {
+        ttsStatus.value = result == 1
+            ? 'Speaking: $text'
+            : 'Voice started: $text';
+      }
     } catch (e) {
-      ttsStatus.value = 'Voice not available on this device';
+      ttsStatus.value = bangla
+          ? 'এই ফোনে বাংলা voice পাওয়া যায়নি'
+          : 'Voice not available on this device';
     }
   }
 

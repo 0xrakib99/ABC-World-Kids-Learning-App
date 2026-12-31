@@ -1,4 +1,5 @@
 import '../models/alphabet_model.dart';
+import 'bangla_data.dart';
 
 const alphabetData = <AlphabetItem>[
   AlphabetItem('A', 'Apple', '🍎'),
@@ -28,3 +29,8 @@ const alphabetData = <AlphabetItem>[
   AlphabetItem('Y', 'Yo-Yo', '🪀'),
   AlphabetItem('Z', 'Zebra', '🦓'),
 ];
+
+List<AlphabetItem> itemsFor(LearnLanguage language) =>
+    language.isBangla ? banglaData : alphabetData;
+
+int totalFor(LearnLanguage language) => itemsFor(language).length;
