@@ -76,17 +76,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text(
-                'ভাষা বেছে নাও / Choose language 👇',
+              // বর্তমান ভাষার নাম শুধু দেখানো হয়; ভাষা বদলানো Settings-এ।
+              Text(
+                ar
+                    ? '🌙 আরবি হরফ'
+                    : bn
+                    ? '📖 বাংলা বর্ণমালা'
+                    : '🔤 English Alphabet',
+                key: const Key('home_current_language'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 8),
-              const LanguageChoiceRow(),
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

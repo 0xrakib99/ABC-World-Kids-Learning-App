@@ -20,6 +20,30 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '🌐 Choose Language / ভাষা বেছে নাও',
+                    key: Key('setting_language_title'),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  LanguageChoiceRow(keyPrefix: 'setting_lang'),
+                ],
+              ),
+            ),
             _toggle(
               key: const Key('setting_sound'),
               emoji: '🔊',

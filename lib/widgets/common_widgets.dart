@@ -249,8 +249,8 @@ class _StarPainter extends CustomPainter {
   bool shouldRepaint(_StarPainter old) => old.t != t;
 }
 
-/// বড়, স্পষ্ট language choice: ABC English / অ আ বাংলা।
-/// Home-এর সবার উপরে আর Alphabet screen-এ থাকে যাতে খুললেই চোখে পড়ে।
+/// বড়, স্পষ্ট language choice: অ আ বাংলা / ABC English / ا ب العربية।
+/// শুধু Settings-এর Choose Language section-এ থাকে (এক জায়গায়)।
 class LanguageChoiceRow extends StatelessWidget {
   final String keyPrefix;
   const LanguageChoiceRow({super.key, this.keyPrefix = 'lang'});
