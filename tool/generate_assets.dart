@@ -76,30 +76,56 @@ Uint8List drawIcon(int size) {
     final x = px / s, y = py / s;
     var c = bg;
     // Sun
-    if (ellipse(x, y, 396, 36, 476, 116)) c = yellow;
+    if (ellipse(x, y, 396, 36, 476, 116)) {
+      c = yellow;
+    }
     // Three letter blocks
     if (rrect(x, y, 36, 150, 176, 330, 34)) c = purple; // A block
     if (rrect(x, y, 186, 110, 326, 290, 34)) c = pink; // B block
     if (rrect(x, y, 336, 150, 476, 330, 34)) c = blue; // C block
     // A shape (white)
-    if (poly(x, y, [(106, 185), (70, 300), (94, 300), (106, 262), (118, 300), (142, 300)])) c = white;
+    if (poly(x, y, [(106, 185), (70, 300), (94, 300), (106, 262), (118, 300), (142, 300)])) {
+      c = white;
+    }
     if (rect(x, y, 88, 258, 124, 272)) {
       c = white;
     }
     // B shape (white): stem + two bumps
-    if (rect(x, y, 222, 145, 246, 258)) c = white;
-    if (ellipse(x, y, 238, 145, 292, 202)) c = white;
-    if (ellipse(x, y, 238, 198, 298, 258)) c = white;
-    if (ellipse(x, y, 248, 160, 276, 188)) c = pink;
-    if (ellipse(x, y, 248, 214, 280, 244)) c = pink;
+    if (rect(x, y, 222, 145, 246, 258)) {
+      c = white;
+    }
+    if (ellipse(x, y, 238, 145, 292, 202)) {
+      c = white;
+    }
+    if (ellipse(x, y, 238, 198, 298, 258)) {
+      c = white;
+    }
+    if (ellipse(x, y, 248, 160, 276, 188)) {
+      c = pink;
+    }
+    if (ellipse(x, y, 248, 214, 280, 244)) {
+      c = pink;
+    }
     // C shape (white ring with gap)
-    if (ellipse(x, y, 364, 182, 448, 300)) c = white;
-    if (ellipse(x, y, 386, 204, 448, 278)) c = blue;
-    if (rect(x, y, 414, 222, 460, 260)) c = blue;
+    if (ellipse(x, y, 364, 182, 448, 300)) {
+      c = white;
+    }
+    if (ellipse(x, y, 386, 204, 448, 278)) {
+      c = blue;
+    }
+    if (rect(x, y, 414, 222, 460, 260)) {
+      c = blue;
+    }
     // Ground dots
-    if (ellipse(x, y, 70, 380, 110, 420)) c = pink;
-    if (ellipse(x, y, 236, 400, 276, 440)) c = yellow;
-    if (ellipse(x, y, 402, 380, 442, 420)) c = purple;
+    if (ellipse(x, y, 70, 380, 110, 420)) {
+      c = pink;
+    }
+    if (ellipse(x, y, 236, 400, 276, 440)) {
+      c = yellow;
+    }
+    if (ellipse(x, y, 402, 380, 442, 420)) {
+      c = purple;
+    }
     return c;
   }
 
